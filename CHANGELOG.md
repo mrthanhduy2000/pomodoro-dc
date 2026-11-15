@@ -1,3 +1,18 @@
+## 2026-11-15 — Polygon-native mapped houses
+
+Append matched source OSM way outlines/versions to all2660 existing building records without
+changing their old coordinates/envelopes or any accepted plan. Generate native context paving,
+walls, timber bays and pitched roofs in the actual polygon after street/lot/neighbour exclusion.
+Preserve concave corners and angled edges instead of applying whole-rectangle compression.
+Merge geometry by material and retain a two-layout cache across stage/preview changes. Keep
+saved heritage kits, dated facades, minute accounting and native pixels. Reopen dated Google
+Street View at Nguyen Thai Hoc/Tran Phu; document unavailable Bach Dang imagery. These are
+community building outlines, not cadastral parcels; heights/courts and old kit fits remain qualified.
+Sources/limits: docs/HOI_AN_PARCELS.md. FPS remains deferred.
+Validation:1,953 passes, zero failures, one expected skip; three cross-checks pass. Focused22,
+16 doc guards and lint/build pass. Both scene fixtures retain inputs and source records, clear
+native walking corridors and reuse cache. Local close/stage views pass without browser errors.
+
 ## 2026-10-28 — Street, sidewalk and complete-model clearance
 
 Retain source road coordinates and add61 source OSM surface/sidewalk/highway/bridge tags.

@@ -1469,3 +1469,13 @@ The existing `hoianMap.js` also projects interpreted road/walking corridors from
 plot/site anchors, before static upload. Context rejection affects presentation only; it never
 feeds commands, allocation or event replay. Road terrain is independent of progress. See
 `v2/DESIGN.md` for visual compression and legacy-anchor limitations.
+
+### Polygon-native GPT context (2026-11-15)
+Retained building-envelope records gain versioned OSM way outlines from the2026-11-15 retrieval.
+The GPT renderer passes those outlines through `gpt/footprints.js`: subtract fixed road walking
+corridors, protected recorded/sample lots and prior neighbouring context; generate walls and
+clipped pitched roofs directly in the remaining polygon. This presentation path bypasses whole
+rectangle scaling for polygon-native context. Old accepted building kits and dated facade profiles
+keep their existing rendering path, with unchanged event/site/plot coordinates and picking.
+Material-merged geometry has a two-layout renderer cache; no polygon booleans run per frame.
+This is community building-footprint fidelity, not cadastral property ownership or exact interiors.

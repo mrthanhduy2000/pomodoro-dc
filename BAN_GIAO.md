@@ -1,3 +1,22 @@
+> **2026-11-15 polygon-native context:** restore original OSM building way outlines.
+> All2660 existing IDs match the new retrieval; append closed outlines/way versions, retaining
+> original centres/envelopes/yaw/levels, old map version, recorded plots/sites and event history.
+> These are building footprints, not cadastral land parcels. Sources: docs/HOI_AN_PARCELS.md.
+> Reopened official Dec2021 Nguyen Thai Hoc106 and Tran Phu19 panoramas; viewed/rotated the
+> frontage/street relation. Old Bach Dang community360 now unavailable; no fresh-view claim.
+> Native context subtracts road/walking corridors, protected lots and earlier native neighbours.
+> Polygon paving/walls, recessed timber bays, clipped pitched roof/ridges and supported galleries
+> replace rectangle fitting. Courts/heights remain interpreted. Old earned kits and dated99/103
+> profiles retain their path, including legacy visual fitting; do not claim every kit is converted.
+> Geometry merges by material; two-layout cache avoids repeated clipping on stage changes.
+> No new frame-time polygon work, actors/lights/passes or reduced pixels. FPS remains deferred.
+> Validation:1,953 full-suite passes, zero failures, one expected skip; three cross-checks pass.
+> Focused22 plus16 doc guards pass; lint/build pass. Both scene fixtures preserve input and
+> source records, have finite geometry, clear native outlines and reuse the layout cache.
+> Fixtures:2,083 progress/1,996 preview native houses, merged into10 material meshes each.
+> Local overview, rotated street close-ups, retained99 frontage and35/70-percent previews pass,
+> with zero captured browser errors. Final production verification follows push.
+
 > **2026-10-28 street clearance repair:** fix models crossing roads/walking margins.
 > Same source road IDs/points/version;61 retained OSM road tags added. Carriageways, low paved
 > margins, kerbs and open/lowered intersections replace uniform paving strips. Source sidewalk=no

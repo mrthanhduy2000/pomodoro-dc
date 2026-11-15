@@ -16,6 +16,7 @@ import { drawHoiAnBuilding } from './hoian.js';
 import { MAP_ROADS, mapPoint, mapReference, MAP_STREET_SEGMENTS, mappedStreetProfile, streetEnvelopeFit } from '../engine/hoianMap.js';
 import { TANKY_NEIGHBOURS } from './world.js';
 import mappedContext from './hoian-buildings.json' with { type: 'json' };
+import { availableFootprint, footprintArea, polygonBounds, polygonHouse, sourceFootprint } from './footprints.js';
 import { architectureOf, DEFAULT_APPEARANCE, PLACES, snowIn, streetJourney, journeyAt, projectGptCity, riverSite, riverCandidates, tradeAt, bridgeWalkHeight } from './art.js';
 
 function balconyPanelGeometry() {
@@ -330,6 +331,7 @@ export class GptScene extends CityScene {
     this.plotTiles = null;
     this.batches = new Map();
     this.streetFits=new Map();
+    this.mapPolygonBatches=new Map();this.mapFootprints=[];this.polygonCells=new Map();
     this.artMaterials = new Map();
     this.textures ??= new Map();
     this.actors = [];
@@ -406,6 +408,7 @@ export class GptScene extends CityScene {
     this.buildMilestones();
     if(this.model.city.geoPlan)this.fitMappedStreetModels();
     this.flushParts();
+    this.flushMappedFootprints();
     this.createWeather();
     this.fitShadow(this.bounds);
     this.applySky(true);
@@ -806,7 +809,7 @@ export class GptScene extends CityScene {
         2*(Math.abs(lot.c.x-b.x)-lot.w/2-.12)>=renderWidth);
       return {...b,survey,renderWidth,fits};
     }).filter(b=>b.x>-50&&b.x<145&&b.z>-38&&b.z<25&&(b.survey?b.fits&&b.renderWidth>=b.width*.55:
-        !protectedLots.some(p=>Math.abs(p.c.x-b.x)<(p.w+b.width)/2+.2&&Math.abs(p.c.z-b.z)<(p.d+b.depth)/2+.2)))
+        b.outline||!protectedLots.some(p=>Math.abs(p.c.x-b.x)<(p.w+b.width)/2+.2&&Math.abs(p.c.z-b.z)<(p.d+b.depth)/2+.2)))
       .slice(0,2660);
     this.mapContext=context;
     // Only nearby street frontages receive detail. All context keeps material-only batching.
@@ -836,12 +839,68 @@ export class GptScene extends CityScene {
     const tanKyRef=mapReference('ha-tanky-v1'),tanKy=mapPoint(tanKyRef.lat,tanKyRef.lon);
     const merchantRow=new Set(context.filter(b=>Math.abs(b.x-tanKy.x)<8&&Math.abs(b.z-tanKy.z)<4&&Math.max(b.width,b.depth)>1.8)
       .sort((a,b)=>Math.hypot(a.x-tanKy.x,a.z-tanKy.z)-Math.hypot(b.x-tanKy.x,b.z-tanKy.z)).slice(0,10).map(b=>b.id));
+    const polygonLots=[...protectedLots,...context.filter(b=>b.survey).map(b=>({c:b,w:b.renderWidth+.5,d:b.depth+.7}))];
+    this.polygonSceneCache??=new Map();this.polygonCacheKey=JSON.stringify(polygonLots);
+    const cached=this.polygonSceneCache.get(this.polygonCacheKey);
+    if(cached)this.mapFootprints=cached.footprints;
     for(const b of context) {
+      if(b.outline&&!b.survey){if(!cached)this.buildMappedPolygonHouse(b,frontages.get(b.id),polygonLots);continue;}
       this.activeContext=b;
       if(b.survey||merchantRow.has(b.id))this.buildMappedMerchantHouse(b);
       else this.buildMappedContextHouse(b,frontages.get(b.id));
       this.activeContext=null;
     }
+  }
+
+  buildMappedPolygonHouse(b,frontages,lots) {
+    const source=sourceFootprint(b);if(!source?.length)return;
+    const bounds=polygonBounds(source),keys=[];
+    for(let x=Math.floor(bounds.minX/8);x<=Math.floor(bounds.maxX/8);x++)
+      for(let z=Math.floor(bounds.minZ/8);z<=Math.floor(bounds.maxZ/8);z++)keys.push(`${x}:${z}`);
+    const neighbours=[...new Set(keys.flatMap(key=>this.polygonCells.get(key)||[]))];
+    const polygons=availableFootprint(b,lots,neighbours);
+    if(footprintArea(polygons)<.10)return;
+    for(const key of keys){if(!this.polygonCells.has(key))this.polygonCells.set(key,[]);this.polygonCells.get(key).push(polygons);}
+    const wall=['wall:#bda66d','wall:#cab377','wall:#d2ba81','wall:#c5bfaa','wall:#d2b992'][b.id%5];
+    const roof=['tile:#535c51','tile:#6a6554','tile:#665c4d'][b.id%3];
+    const height=b.levels ? .18+b.levels*.62 : .86+hash01(`map-house:${b.id}`)*.54;
+    let frontage=frontages;
+    if(!frontage?.length) {
+      let nearest={distance:Infinity};
+      for(const s of MAP_STREET_SEGMENTS) {
+        const t=Math.max(0,Math.min(1,((b.x-s.a.x)*s.dx+(b.z-s.a.z)*s.dz)/(s.length*s.length)));
+        const x=s.a.x+s.dx*t,z=s.a.z+s.dz*t,distance=Math.hypot(b.x-x,b.z-z);
+        if(distance<nearest.distance)nearest={x,z,distance};
+      }
+      frontage=[nearest];
+    }
+    const geometries=polygonHouse(b,polygons,{wall,roof,height,frontages:frontage,detailed:!!frontages?.length});
+    for(const [material,parts] of geometries) {
+      if(!this.mapPolygonBatches.has(material))this.mapPolygonBatches.set(material,[]);
+      this.mapPolygonBatches.get(material).push(...parts);
+    }
+    this.mapFootprints.push({id:b.id,polygons});
+  }
+
+  flushMappedFootprints() {
+    if(!this.model.city.geoPlan||!this.polygonSceneCache)return;
+    let cached=this.polygonSceneCache.get(this.polygonCacheKey);
+    if(!cached) {
+      const meshes=[];
+      for(const [material,parts] of this.mapPolygonBatches) {
+        const geometry=mergeGeometries(parts,false);for(const part of parts)part.dispose();
+        if(geometry)meshes.push({material,geometry});
+      }
+      cached={meshes,footprints:this.mapFootprints};
+    }
+    // Two layout variants cover ordinary preview/progress switching without an unbounded cache.
+    this.polygonSceneCache.delete(this.polygonCacheKey);this.polygonSceneCache.set(this.polygonCacheKey,cached);
+    while(this.polygonSceneCache.size>2){const oldest=this.polygonSceneCache.keys().next().value;for(const item of this.polygonSceneCache.get(oldest).meshes)item.geometry.dispose();this.polygonSceneCache.delete(oldest);}
+    for(const {material,geometry} of cached.meshes) {
+      const mesh=new THREE.Mesh(geometry,this.material(material));
+      mesh.castShadow=true;mesh.receiveShadow=true;this.world.add(mesh);this.disposables.push(geometry);
+    }
+    this.mapPolygonBatches.clear();
   }
 
   buildMappedStreets() {

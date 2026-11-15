@@ -1319,3 +1319,9 @@ street corridor/clearance helpers. `parcels.js::mappedCandidates`: opt-in fixed 
 the version1 allocator. `gpt/world.js::regionalCity`: one read-only context composition preserving
 earned objects. `GptScene::buildMappedLandscape`: roads, interpreted water and capped static houses.
 Source/date limits and expansion backlog are in `docs/HOI_AN_PARCELS.md`.
+
+### Polygon-native mapped context (2026-11-15)
+`v2/src/gpt/footprints.js` owns render-only road/lot polygon differences, source-outline lookup and
+polygon wall/roof/court generation. `footprints.test.js` protects concave-boundary containment,
+source record immutability and corridor/occupied-lot exclusion. It uses polygon-clipping0.15.7;
+heavy outline data and geometry remain lazy in the GPT city renderer. No command/allocator import.

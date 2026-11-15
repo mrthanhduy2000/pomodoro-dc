@@ -57,7 +57,7 @@ function BlueprintChoices({ city, onChoose, names = SHAPES, heritage = false }) 
 function HoiAnMapGuide({scene,motion}) {
   const roads=MAP_ROADS.filter((road,i,all)=>all.findIndex(item=>item.name===road.name)===i);
   return <details className="gpt-map-guide"><summary>Đường phố &amp; tư liệu khảo sát</summary>
-    <p>Phố cổ · {HOIAN_MAP.landmarks.length} địa danh, {MAP_ROADS.length} đoạn đường có tọa độ. Nền nhà lấy tâm từ bản đồ; chiều cao, mái và bờ nước còn minh hoạ. Chưa tái hiện toàn bộ Hội An.</p>
+    <p>Phố cổ · {HOIAN_MAP.landmarks.length} địa danh, {MAP_ROADS.length} đoạn đường có tọa độ. Nhà nền theo đường bao công trình OSM, chưa phải ranh đất địa chính; chiều cao, mái, sân và bờ nước còn diễn giải. Chưa tái hiện toàn bộ Hội An.</p>
     <div className="gpt-preview-types">{TANKY_NEIGHBOURS.map(house=><button type="button" key={house.id}
       title={`Mặt tiền theo ảnh ${house.date}; vị trí và tỷ lệ được diễn giải trong khuôn bản đồ hiện có.`}
       onClick={()=>scene?.viewSurveyedHouse(house.id,motion?900:0)}>{house.label} ↗</button>)}</div>
@@ -67,7 +67,7 @@ function HoiAnMapGuide({scene,motion}) {
       const points=MAP_ROADS.filter(item=>item.name===road.name).flatMap(item=>item.points),x=points.reduce((sum,p)=>sum+p.x,0)/points.length,z=points.reduce((sum,p)=>sum+p.z,0)/points.length;
       scene?.viewDistrict({x,z,span:Math.max(16,Math.min(45,Math.hypot(points.at(-1).x-points[0].x,points.at(-1).z-points[0].z)))},motion?900:0);
     }}>{road.name} ↗</button>)}</div>
-    <p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a> · dữ liệu {HOIAN_MAP.retrieved}.</p>
+    <p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a> · đường phố {HOIAN_MAP.retrieved}; đường bao nhà {HOIAN_MAP.buildingOutlines.retrieved}.</p>
     <a href="https://www.hoianworldheritage.org.vn/vi/maps.hwh" target="_blank" rel="noreferrer">Bản đồ cơ quan bảo tồn ↗</a>
     <p>Tiếp theo: {DISTRICTS.filter(d=>d.pending).map(d=>d.name).join(' · ')} — chờ khảo sát vị trí.</p>
   </details>;

@@ -344,3 +344,30 @@ corroborates commercial Tran Phu/Nguyen Thi Minh Khai street context, not exact 
 [Heritage Centre urban overview](https://hoianheritage.danang.gov.vn/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/tong-quan-ve-di-san-kien-truc-khu-pho-co-hoi-an-1307.html)
 describes parallel river streets and intersecting streets/alleys; it does not supply frontage widths.
 No Google images, road tiles or meshes are imported into the product. FPS remains deferred.
+
+## Polygon-native context — 2026-11-15
+
+Retrieved the original public OSM bbox again from the documented source. All2660 retained
+building-way IDs match; their closed node outlines and way versions are added alongside, without
+replacing old centres, envelope dimensions, yaw, levels, map version or accepted site records.
+These are mapped BUILDING outlines, not legal cadastral property parcels. Polygon shape improves
+boundary fidelity; it does not establish ownership, exact roof overhang, interiors or present use.
+Road centreline data still belong to the2026-10-27 snapshot. The inspector labels dates separately.
+
+Actually reopened Google imagery before implementation:
+- Official [Nguyen Thai Hoc panorama](https://www.google.com/maps/@?api=1&map_action=pano&pano=C--UD1xXeg-VGFv8JvtU5Q&heading=180),
+  December2021; camera label106. Viewed recessed103 timber entry, low stone thresholds, pale wall
+  shoulders and blue-grey shutters. Camera address is not the photographed frontage number.
+- Official [Tran Phu panorama](https://www.google.com/maps/@?api=1&map_action=pano&pano=T_eBl61PBpUdwnLuU1HdkQ),
+  December2021; camera label19. Viewed the temple frontage and rotated longitudinally: low steps,
+  narrow adjoining street, uneven frontage recesses and timber/shop openings. Do not turn camera19
+  into a new monument address or claim a current survey from2021 imagery.
+- The previously recorded Bach Dang community360 ID now returns no Street View imagery. It was
+  attempted but not re-inspected this round. Earlier2019 observations remain historical references.
+
+Native context walls/roof edges now follow the original building polygons after subtracting the
+street/walking corridor, protected lots and native neighbours. Splayed/concave boundaries are
+retained rather than shrinking entire rectangles. Courts/roof ranges and height remain interpreted
+shop-house typologies. Dated facade kits and already recorded heritage kits stay intact on their
+previous path. They have not all been converted to measured parcel polygons. Source photos remain
+outside the product; no Google tile, panorama, image or mesh is an application asset.

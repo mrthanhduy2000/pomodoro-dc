@@ -1,0 +1,129 @@
+/** Render-only building outlines. OSM buildings are not cadastral property parcels. */
+import * as THREE from 'three';
+import clipping from 'polygon-clipping';
+import { mapPoint, MAP_STREET_SEGMENTS } from '../engine/hoianMap.js';
+
+// Snap local clipping inputs far below the map's 5 mm projection precision. Coincident
+// facade edges must not differ by machine epsilon and break output-ring reconstruction.
+function polygonOperation(operation,...polygons) {
+  let error;
+  for(const precision of [1e6,1e5,1e4]) {
+    const snap=value=>Array.isArray(value)?value.map(snap):Math.round(value*precision)/precision;
+    try{return snap(clipping[operation](...polygons.map(snap)));}catch(cause){error=cause;}
+  }
+  throw error;
+}
+
+
+const roadCuts=MAP_STREET_SEGMENTS.map(s=>{
+  const r=s.halfWidth+.045,nx=s.dz/s.length,nz=-s.dx/s.length,tx=s.dx/s.length,tz=s.dz/s.length;
+  return [[ [s.a.x-tx*r+nx*r,s.a.z-tz*r+nz*r],[s.b.x+tx*r+nx*r,s.b.z+tz*r+nz*r],
+    [s.b.x+tx*r-nx*r,s.b.z+tz*r-nz*r],[s.a.x-tx*r-nx*r,s.a.z-tz*r-nz*r] ]];
+});
+const cached=new Map();
+export const rectangle=(x0,z0,x1,z1)=>[[[x0,z0],[x1,z0],[x1,z1],[x0,z1]]];
+export function polygonBounds(polygons) {
+  const points=polygons.flat(2),xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+  return {minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)};
+}
+const touches=(a,b)=>a.minX<=b.maxX&&a.maxX>=b.minX&&a.minZ<=b.maxZ&&a.maxZ>=b.minZ;
+const roadBoxes=roadCuts.map(p=>polygonBounds([p]));
+export function sourceFootprint(b) {
+  if(!b.outline?.points)return null;
+  if(!cached.has(b.id)) {
+    const ring=b.outline.points.map(([lat,lon])=>{const p=mapPoint(lat,lon);return [p.x,p.z];});
+    const bounds=polygonBounds([[ring]]),cuts=roadCuts.filter((_,i)=>touches(bounds,roadBoxes[i]));
+    cached.set(b.id,cuts.length?polygonOperation('difference',[ring],...cuts):[[ring]]);
+  }
+  return cached.get(b.id);
+}
+export function availableFootprint(b,lots,occupied=[]) {
+  const source=sourceFootprint(b);if(!source?.length)return [];
+  const bounds=polygonBounds(source);
+  const cuts=lots.filter(l=>touches(bounds,{minX:l.c.x-l.w/2,maxX:l.c.x+l.w/2,minZ:l.c.z-l.d/2,maxZ:l.c.z+l.d/2}))
+    .map(l=>rectangle(l.c.x-l.w/2-.04,l.c.z-l.d/2-.04,l.c.x+l.w/2+.04,l.c.z+l.d/2+.04));
+  const neighbours=occupied.filter(other=>touches(bounds,polygonBounds(other)));
+  return cuts.length||neighbours.length?polygonOperation('difference',source,...cuts,...neighbours):source;
+}
+export function footprintArea(polygons) {
+  return polygons.reduce((sum,poly)=>sum+poly.reduce((s,ring,i)=>{
+    const area=Math.abs(ring.reduce((v,p,j)=>{const q=ring[(j+1)%ring.length];return v+p[0]*q[1]-q[0]*p[1];},0))/2;
+    return s+(i?-area:area);
+  },0),0);
+}
+
+/** Build material geometry arrays once per rebuild, merged by the renderer, never per frame. */
+export function polygonHouse(b,polygons,{wall,roof,height,frontages=[],detailed=false}) {
+  const cos=Math.cos(b.yaw),sin=Math.sin(b.yaw);
+  const local=p=>[cos*(p[0]-b.x)-sin*(p[1]-b.z),sin*(p[0]-b.x)+cos*(p[1]-b.z)];
+  const world=p=>[b.x+cos*p[0]+sin*p[1],b.z-sin*p[0]+cos*p[1]];
+  const shape=polygons.map(poly=>poly.map(ring=>ring.map(local))),bounds=polygonBounds(shape);
+  const {minX,maxX,minZ,maxZ}=bounds,w=maxX-minX,d=maxZ-minZ;
+  const geometries=new Map();
+  const prism=(polys,material,bottom,top)=>{
+    if(!polys.length)return;
+    const vertices=[],uvs=[];
+    const vertex=(p,y)=>{const q=world(p),heightAt=typeof y==='function'?y(p):y;vertices.push(q[0],heightAt,q[1]);uvs.push(q[0],material==='timber'?heightAt:q[1]);};
+    for(const poly of polys) {
+      const rings=poly.map(r=>r.slice(0,-1).map(p=>new THREE.Vector2(...p))).filter(r=>r.length>=3);
+      if(!rings.length)continue;
+      const flat=rings.flat(),faces=THREE.ShapeUtils.triangulateShape(rings[0],rings.slice(1));
+      for(const [a,c,e] of faces){for(const i of[e,c,a])vertex(flat[i].toArray(),top);for(const i of[a,c,e])vertex(flat[i].toArray(),bottom);}
+      for(const ring of rings)for(let i=0;i<ring.length;i++) {
+        const a=ring[i].toArray(),c=ring[(i+1)%ring.length].toArray();
+        for(const [p,y] of [[a,bottom],[a,top],[c,top],[a,bottom],[c,top],[c,bottom]])vertex(p,y);
+      }
+    }
+    if(!vertices.length)return;
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.computeVertexNormals();
+    if(!geometries.has(material))geometries.set(material,[]);geometries.get(material).push(geo);
+  };
+  const cut=rect=>polygonOperation('intersection',shape,rect);
+  prism(shape,'paving',.015,.065);
+  const court=d>w*1.35&&d>2.1;
+  const ranges=court?[[maxZ-d*.31,maxZ,height],[minZ,minZ+d*.29,height*.82]]:[[minZ,maxZ,height]];
+  if(court) {
+    const gallery=cut(rectangle(minX,minZ,minX+Math.min(.18,w*.16),maxZ));
+    prism(gallery,'timber',height*.63,height*.66);
+    for(let z=minZ+.35;z<maxZ-.25;z+=.65)prism(cut(rectangle(minX+Math.min(.10,w*.07),z-.014,minX+Math.min(.13,w*.10),z+.014)),'timber',.065,height*.63);
+  }
+  for(const [lo,hi,h] of ranges) {
+    const area=cut(rectangle(minX-.01,lo,maxX+.01,hi));if(!area.length)continue;
+    const ridge=(lo+hi)/2,rise=Math.min(.30,(hi-lo)*.30);
+    const roofY=p=>h+rise*(1-Math.abs(p[1]-ridge)/((hi-lo)/2));
+    // Split at the ridge: every top face is planar, including concave and splayed outlines.
+    for(const [z0,z1] of [[lo,ridge],[ridge,hi]]) {
+      const slope=polygonOperation('intersection',area,rectangle(minX-.01,z0,maxX+.01,z1));
+      prism(slope,roof,p=>roofY(p)-.025,roofY);
+      if(detailed)for(let x=minX+.08;x<maxX;x+=Math.max(.13,w/14)) {
+        const channel=polygonOperation('intersection',slope,rectangle(x-.009,z0,x+.009,z1));
+        prism(channel,roof,p=>roofY(p)+.002,p=>roofY(p)+.015);
+      }
+    }
+    prism(polygonOperation('intersection',area,rectangle(minX-.01,ridge-.022,maxX+.01,ridge+.022)),roof,h+rise,h+rise+.035);
+    for(const poly of area)for(const ring of poly)for(let i=1;i<ring.length;i++) {
+      const a=ring[i-1],c=ring[i],dx=c[0]-a[0],dz=c[1]-a[1],length=Math.hypot(dx,dz);if(length<.06)continue;
+      const nx=-dz/length,nz=dx/length;
+      const strip=(u,v,inset=0,thickness=.035)=>[[[a[0]+dx*u+nx*inset,a[1]+dz*u+nz*inset],
+        [a[0]+dx*v+nx*inset,a[1]+dz*v+nz*inset],[a[0]+dx*v+nx*(inset+thickness),a[1]+dz*v+nz*(inset+thickness)],
+        [a[0]+dx*u+nx*(inset+thickness),a[1]+dz*u+nz*(inset+thickness)]]];
+      // Intersection keeps all timber, plaster and thresholds inside the source outline.
+      const band=(u,v,mat,y0,y1,inset=0,thickness=.035)=>prism(polygonOperation('intersection',area,strip(u,v,inset,thickness)),mat,y0,y1);
+      const mid=[(a[0]+c[0])/2,(a[1]+c[1])/2];
+      const facing=frontages.some(street=>{const p=local([street.x,street.z]);return (p[0]-mid[0])*nx+(p[1]-mid[1])*nz<0;});
+      if(facing&&length>.45) {
+        band(0,.13,wall,.065,h);band(.87,1,wall,.065,h);
+        band(.13,.87,wall,h*.80,h);
+        band(.15,.43,'timber',.08,h*.77,.025,.025);band(.57,.85,'timber',.08,h*.77,.025,.025);
+        for(const u of [.13,.45,.55,.87])band(u,Math.min(1,u+.02),'timber',.065,h*.82,.012,.03);
+        band(.13,.87,'timber',h*.78,h*.83,.01,.04);
+        band(.44,.56,'paving',.065,.095,.01,.11);
+        if(h>1.25)for(const u of [.22,.65])band(u,u+.15,'timber',h*.84,h*.97,.035,.022);
+      } else band(0,1,wall,.065,h);
+      band(0,1,wall,h,roofY);
+      band(0,1,'timber',h-.055,h-.025,.014,.045);
+    }
+  }
+  return geometries;
+}

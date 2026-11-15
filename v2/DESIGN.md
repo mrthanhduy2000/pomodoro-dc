@@ -375,3 +375,21 @@ props follow the same fit. This is a conservative visual correction, not cadastr
 A saved anchor already inside a corridor is retained rather than moved/erased; this exceptional
 legacy case cannot be certified collision-free by this art repair. Rendering does not change plan
 validation, event replay, focus credit or persistence. Source-envelope data remain unmodified.
+
+### Polygon-native context (2026-11-15)
+The2660 existing source IDs/centres/envelopes/yaw/levels remain unchanged. Each record additionally
+retains the matched OSM closed way outline and way version; source retrieval dates are separate.
+`footprints.js` subtracts the fixed street/walking corridor and protected accepted/sample lots.
+An8-unit spatial index excludes already occupied native context polygons without treating a
+neighbour's entire bounding rectangle as occupied. Geometry follows concave, angled and splayed
+edges directly: polygon paving, thin boundary walls with recessed timber bays, clipped roof slopes,
+ridges, supported side galleries and interpreted courts. Only the bounded front-street subset
+receives fine roof channels. No whole X/Z fit is applied to these native polygon houses.
+Existing recorded-building kits, stage previews, dated99/103 facade profiles and histories stay on
+the previous path; those kits can still use their legacy visual clearance fit. Polygon outlines do
+not rewrite their sites. No claim that all models now have measured land parcels or interiors.
+All new static geometry is merged by material into a small set of meshes, with a two-layout LRU
+cache across preview/stage changes. Clipping runs at rebuild only; no per-house actors/lights or
+pixel/pass changes. Old world materials keep weather/season treatment. Lower precision retries
+snap clipping inputs far below projection precision to handle coincident-edge roundoff safely.
+Research dates/limits: docs/HOI_AN_PARCELS.md. FPS remains deferred.

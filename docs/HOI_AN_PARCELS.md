@@ -404,3 +404,35 @@ No new Street View capture or imagery asset. The points below are in latitude, l
   informs the open inlet. No surveyed water polygon is available. The model ends the visible
   creek behind the bridge and bends the far east shoreline away from mapped buildings where
   the road turns inland. It preserves OSM building geometry, accepted plots and map version.
+
+## Riverfront follow-up — Street View checked on 2026-12-29
+
+These are the displayed panorama positions. They differ slightly from the requested points.
+The photos document different years, not one measured or simultaneous view. No panorama,
+Google tile, photo or image-derived texture is redistributed.
+
+- [5 Cau An Hoi, Google, July 2021](https://www.google.com/maps/@?api=1&map_action=pano&pano=ASGRbIwnlGQt5N0Yty2P5A&heading=8)
+  at 15.8761463,108.3264205 looking north shows grey slab paving, round dark metal motifs,
+  capped masonry uprights and the striped posts projecting out over the water.
+- [North bank, Lam Nhat, August 2025](https://www.google.com/maps/@?api=1&map_action=pano&pano=CIABIhBxV6jr-TRDCjSAByW_S7xS&heading=250)
+  at 15.876442,108.3267951 shows reflected lights and grouped boats. It is blurred, suitable
+  only for night colour and activity. Use the earlier municipal photo for the bridge profile.
+- [Bach Dang, 3D Solution, July 2019](https://www.google.com/maps/@?api=1&map_action=pano&pano=CIHM0ogKEICAgIDqxfXfrwE&heading=265)
+  at 15.876187,108.328097 shows squat round bollards, compact tree crowns and dark lamp
+  stems on a stone apron. Timber galleries and foliage interrupt the ochre facades.
+- [Nguyen Phuc Chu, Ilan-Tal, January 2019](https://www.google.com/maps/@?api=1&map_action=pano&pano=CIHM0ogKEICAgIDE7oPEZg&heading=55)
+  at 15.8760783,108.3259883 shows hanging lamps, yellow balcony walls and upper timber rails.
+- [South junction, Dani W., May 2026](https://www.google.com/maps/@?api=1&map_action=pano&pano=CIABIhCKVrHwE-EC62uI9iQ-lH1M&heading=8)
+  at 15.8759777,108.3263834 shows a paved forecourt, double-headed lamps, an open landing
+  and red lantern triplets. Colours and ornaments vary with the date.
+- [Ministry of Culture photograph](https://bvhttdl.mediacdn.vn/291773308735864832/2022/2/24/quang-nam-1-1645665797503823556460.jpg)
+  and [Tuoi Tre, 2022](https://tuoitre.vn/tra-lai-su-lang-man-cho-song-hoai-20220702232220263.htm)
+  inform low bent lantern supports, marked bows, planked decks, black quay fenders and vests.
+- [Conservation centre, 2024 restoration](https://hoianheritage.danang.gov.vn/vi/trao-doi-chuyen-nganh/chuyen-de-nghien-cuu-trao-doi/thong-tin-ve-ket-qua-tu-bo-di-tich-chua-cau-1242.html)
+  informs Chua Cau's cross roofs, red end walls, pale masonry bays and ceramic trim.
+  The existing footprint, deck height and stage sequence are retained.
+
+Way 160628079 orients the illustrative southern frontage. Two of the 43 prospective modules
+are omitted at the western return where the map has outlines. The remaining units are
+inferred house types, not identified business locations or surveyed addresses. No model
+positions, building outlines or land entitlements have been inserted in the source map.

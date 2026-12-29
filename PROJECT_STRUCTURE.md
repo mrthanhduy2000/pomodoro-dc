@@ -1328,5 +1328,6 @@ heavy outline data and geometry remain lazy in the GPT city renderer. No command
 
 ### GPT riverfront (2026-12-29)
 `v2/src/gpt/riverside.js` derives the shoreline, placements and shared materials. It uses
-`anHoiBridge.js`, `riverBoats.js` and `riverGarden.js` to build local designs through
-`riverGeometry.js`. All five modules are web-only and lazy with GptScene.
+`anHoiBridge.js`, `riverBoats.js`, `riverGarden.js` and `anHoiStreet.js` to build local designs
+through `riverGeometry.js`. The street module owns the illustrative southern shopfronts,
+their clearance, quay lamps, bollards and palms. All six modules load with GptScene only.

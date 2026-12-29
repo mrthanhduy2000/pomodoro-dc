@@ -142,7 +142,7 @@ cannot displace it. `projectGptCity` preserves `sourcePlot`, IDs, budgets, brick
 building object identities. Placement highlights, picking, camera, workers and deck mosaics
 use the same projected site; commands still receive valid original candidates. Classic reads
 unmodified plots. The earlier free decorative duplicate is removed. The actual landmark spans
-the scene channel with five masonry supports, timber deck, pale half walls, tiled roofs,
+the scene channel with five openings between masonry supports, timber deck, pale half walls, tiled roofs,
 attached shrine and landward steps. Its two walkers follow its deck. No Buddha/inscriptions
 are invented. Terrain remains independent of earned progress. Detailed pavement loops use original land bounds;
 distant river addresses receive local landings instead of generating empty plots across the gap.
@@ -400,3 +400,10 @@ crests, layered rails, a timber centre, silk lamps, moored craft and the garden 
 Riverbank offsets and portable objects are approximate. See docs/HOI_AN_PARCELS.md for the
 source photo, coordinates and scope. Existing controls provide close views. The other cities,
 construction stages, map version, site records and focus log are unchanged.
+
+The follow-up uses five Street View observations (one official, four community panoramas).
+The southern strip beyond the outline survey is an illustration aligned to Nguyen Phuc Chu,
+with four reusable house types. Preserve the break at Chau Thuong Van and check site clearance
+when rebuilding. The northern shop panels stay within the clipped building walls. The two
+additional close views use the same navigation as the earlier river stops. There is no runtime
+model download. The illustrated house row is separate from all construction and collection data.

@@ -1485,3 +1485,7 @@ The lazy GptScene reads a fixed shoreline and the tagged An Hoi bridge spans fro
 map ways. It passes the same shoreline into the reflector, quay and riverside placements.
 Vertex-coloured geometry is shared across redraws. Scene materials and instances follow the
 existing cleanup and daylight cycle. These drawings have no plot, picking or event identity.
+The south-bank facades use the Nguyen Phuc Chu axis only. They stay outside the mapped
+outline inventory. A street and protected-lot clearance check filters their rotated envelopes
+at rebuild. Local indexed meshes and normalized vertex colours share the two river materials.
+Mapped water samples the existing reflection with two displaced UVs in a single surface pass.

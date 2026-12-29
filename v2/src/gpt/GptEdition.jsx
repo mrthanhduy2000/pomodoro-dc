@@ -59,10 +59,11 @@ function HoiAnMapGuide({scene,motion}) {
   return <details className="gpt-map-guide"><summary>Đường phố &amp; tư liệu khảo sát</summary>
     <p>Phố cổ · {HOIAN_MAP.landmarks.length} địa danh, {MAP_ROADS.length} đoạn đường có tọa độ. Nhà nền theo đường bao công trình OSM, chưa phải ranh đất địa chính; chiều cao, mái, sân và bờ nước còn diễn giải. Chưa tái hiện toàn bộ Hội An.</p>
     <div className="gpt-preview-types">
-      {[['anHoi','Cầu An Hội'],['sampans','Bến thuyền Bạch Đằng'],['garden','Vườn tượng An Hội'],['launch','Thuyền mái che']].map(([id,label])=>
+      {[['covered','Chùa Cầu nhìn từ lạch nước'],['anHoi','Cầu An Hội'],['crossing','Từ An Hội nhìn về phố cổ'],['sampans','Bến thuyền Bạch Đằng'],['garden','Vườn tượng An Hội'],['launch','Thuyền mái che']].map(([id,label])=>
         <button key={id} type="button" onClick={()=>scene?.viewRiverside(id,motion?900:0)}>{label} ↗</button>)}
     </div>
-    <small>Hai đầu cầu theo bản đồ. Bờ sông, vị trí thuyền và tượng được ước lệ theo ảnh.</small>
+    <small>Hai đầu cầu theo bản đồ. Dãy nhà phía Nguyễn Phúc Chu, mép nước, thuyền và tượng được ước lệ theo ảnh.</small>
+    <p>Đối chiếu ảnh thật · <a href="https://www.google.com/maps/@?api=1&map_action=pano&pano=ASGRbIwnlGQt5N0Yty2P5A&heading=8" target="_blank" rel="noreferrer">Trên cầu ↗</a> · <a href="https://www.google.com/maps/@?api=1&map_action=pano&pano=CIHM0ogKEICAgIDqxfXfrwE&heading=265" target="_blank" rel="noreferrer">Bạch Đằng ↗</a> · <a href="https://www.google.com/maps/@?api=1&map_action=pano&pano=CIABIhCKVrHwE-EC62uI9iQ-lH1M&heading=8" target="_blank" rel="noreferrer">Bờ nam ↗</a></p>
     <p><a href="https://www.hoianworldheritage.org.vn/en/photos/moment/hoi-an-2023-4.hwh" target="_blank" rel="noreferrer">Ảnh Hội An 2023 ↗</a> · <a href="https://baodanang.vn/thay-van-mat-cau-an-hoi-3082428.html" target="_blank" rel="noreferrer">Mặt cầu An Hội ↗</a></p>
     <div className="gpt-preview-types">{TANKY_NEIGHBOURS.map(house=><button type="button" key={house.id}
       title={`Mặt tiền theo ảnh ${house.date}; vị trí và tỷ lệ được diễn giải trong khuôn bản đồ hiện có.`}

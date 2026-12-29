@@ -755,9 +755,9 @@ export class GptScene extends CityScene {
   }
 
   // Both polylines run west to east. Keep coping and bollards clear of bridge entrances.
-  buildMappedQuay(bank,side,{landing,trees=false}={}) {
+  buildMappedQuay(bank,side,fittings,landing) {
     const atLanding=(x,z)=>landing&&Math.hypot(x-landing.x,z-landing.z)<1.18;
-    let nextPost=1.2;
+    let nextPost=1.2,nextLamp=2.05;
     for(let i=1;i<bank.length;i++) {
       const a=bank[i-1],b=bank[i],dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
       if(length<.02)continue;
@@ -771,17 +771,19 @@ export class GptScene extends CityScene {
         if(!atLanding(x,z))this.part('mapBlock',j%3===0?'#b4b2a0':'stone',[x,.09,z-.07*side],[.22,.055,length/slabs-.025],[0,yaw,0]);
         this.part('mapBlock','#9c9f91',[x,.074,z-.42*side],[.58,.008,.012],[0,yaw,0]);
       }
-      if(trees&&i%3===0) {
-        this.part('mapBlock','stone',[b.x,.075,b.z-.39*side],[.44,.06,.40]);
-        this.part('mapBlock','#626b51',[b.x,.11,b.z-.39*side],[.33,.025,.29]);
-        this.tree(b.x,b.z-.39*side,.8+hash01(`map-bank:${i}`)*.2,`map-bank:${i}`);
+      if(side===1&&mx>1&&mx<87) {
+        this.beam('#363b36',[a.x,.08,a.z+.061],[b.x,.08,b.z+.061],.039);
       }
+      for(;nextLamp<length;nextLamp+=4.65) {
+        const t=nextLamp/length,x=a.x+dx*t,z=a.z+dz*t-.34*side;
+        if(!atLanding(x,z))fittings.push({name:'quayLamp',x,z,y:0,yaw:yaw-Math.PI/2});
+      }
+      nextLamp-=length;
       // Space moorings by travelled distance, not OSM vertex density.
       for(;nextPost<length;nextPost+=2.8) {
         const t=nextPost/length,x=a.x+dx*t,z=a.z+dz*t-.17*side;
         if(atLanding(x,z))continue;
-        this.part('mapBlock','stone',[x,.19,z],[.105,.22,.105]);
-        this.part('mapBlock','#c6c2ad',[x,.30,z],[.21,.055,.18]);
+        fittings.push({name:'mooring',x,z,y:0,yaw:0});
       }
       nextPost-=length;
     }
@@ -792,11 +794,11 @@ export class GptScene extends CityScene {
     const {west,approach,east,south,outline}=SHORE;
     this.createRiver(new THREE.ShapeGeometry(new THREE.Shape(outline.map(p=>new THREE.Vector2(p.x,-p.z)))),0);
     this.buildMappedStreets();
-    this.buildMappedQuay(west,1);
-    this.buildMappedQuay(approach,1,{landing:AN_HOI.first});
-    this.buildMappedQuay(east,1,{trees:true});
-    this.buildMappedQuay(south,-1,{landing:AN_HOI.last});
-    drawRiverside(this);
+    const fittings=[];
+    this.buildMappedQuay(west,1,fittings);
+    this.buildMappedQuay(approach,1,fittings,AN_HOI.first);
+    this.buildMappedQuay(east,1,fittings);
+    this.buildMappedQuay(south,-1,fittings,AN_HOI.last);
     for(const b of this.model.city.buildings)if(!b.riverBridge) {
       const c=plotCenter(b.plot),scale=b.world||{sx:1,sz:1};
       this.streetOwner=b.planId;
@@ -818,6 +820,17 @@ export class GptScene extends CityScene {
         b.outline||!protectedLots.some(p=>Math.abs(p.c.x-b.x)<(p.w+b.width)/2+.2&&Math.abs(p.c.z-b.z)<(p.d+b.depth)/2+.2)))
       .slice(0,2660);
     this.mapContext=context;
+    // A pair of source outlines reaches the western return of Nguyen Phuc Chu.
+    // Reserve their entire extents before filling any unsurveyed southern gaps.
+    const riverLots=protectedLots.slice();
+    for(const b of context) {
+      if(b.z+Math.hypot(b.width,b.depth)/2<18)continue;
+      const source=sourceFootprint(b);
+      if(!source?.length){riverLots.push({c:b,w:b.width,d:b.depth});continue;}
+      const {minX,maxX,minZ,maxZ}=polygonBounds(source);
+      riverLots.push({c:{x:(minX+maxX)/2,z:(minZ+maxZ)/2},w:maxX-minX,d:maxZ-minZ});
+    }
+    drawRiverside(this,riverLots,fittings);
     // Only nearby street frontages receive detail. All context keeps material-only batching.
     const corridors=['Trần Phú','Nguyễn Thái Học','Bạch Đằng'];
     const frontages=new Map();
@@ -1161,6 +1174,8 @@ export class GptScene extends CityScene {
   viewRiverside(id,ms=900) {
     if(!this.model.city.geoPlan)return;
     const views={
+      covered:{target:{x:0,y:.68,z:0},position:{x:.44,y:1.36,z:5.1}},
+      crossing:{target:{x:9.55,y:.52,z:13.1},position:{x:8.08,y:.78,z:24.82}},
       anHoi:{target:{x:AN_HOI.x,y:.66,z:AN_HOI.z},position:{x:17.1,y:2.7,z:21.4}},
       sampans:{target:{x:20.2,y:.46,z:18.5},position:{x:17.5,y:2.25,z:22.8}},
       garden:{target:{x:14,y:.53,z:25.7},position:{x:15.9,y:2.25,z:20.6}},
@@ -1391,11 +1406,34 @@ export class GptScene extends CityScene {
   }
 
   createRiver(waterGeo,centerZ=-2) {
+    const mapped=this.model.city.geoPlan;
+    // The Hoai runs obliquely across the old town. Use waves in world metres so
+    // the quay, the bridge and the open channel share the same moving surface.
+    const riverSurface=`
+        vec2 p=vWorldPosition.xz;
+        vec3 eye=normalize(cameraPosition-vWorldPosition);
+        float fresnel=pow(1.-clamp(eye.y,0.,1.),3.);
+        float swell=sin(p.y*5.9+p.x*1.7-uTime*.78)+.54*sin(p.x*4.6-p.y*3.3+uTime*.69);
+        float crosswave=sin(p.x*8.2+p.y*14.6+swell+uTime*1.33);
+        float crest=sin(p.y*42.+p.x*4.6+crosswave*1.34+swell*2.6-uTime*1.66);
+        float wave=.55*swell+.33*crosswave+.26*crest;
+        vec2 shear=vec2(.0022*(crosswave+swell),.009*wave+.002*crest);
+        vec2 uv=vUv.xy/vUv.w+shear*(1.+fresnel*.45);
+        vec3 reflection=texture2D(tDiffuse,uv).rgb;
+        // Break bright reflections into short vertical fragments at the crests.
+        vec3 streak=texture2D(tDiffuse,uv+vec2(.001*crosswave,.018*crest)).rgb;
+        float highlight=smoothstep(.14,.95,max(streak.r,max(streak.g,streak.b)));
+        reflection=mix(reflection,streak,.13+.22*highlight);
+        float scatter=.39-.19*fresnel+.036*wave;
+        vec4 base=vec4(mix(reflection,uWater,scatter),1.);
+        float glint=smoothstep(.90,1.,crest)*smoothstep(.2,1.1,crosswave+.26*swell);
+        base.rgb+=vec3(.95,.87,.64)*glint*(.012+.025*fresnel+.10*highlight);
+      `;
     const shader = {
       ...Reflector.ReflectorShader,
       uniforms: {...THREE.UniformsUtils.clone(Reflector.ReflectorShader.uniforms), uTime: {value:0}, uWater: {value:new THREE.Color(this.palette.water)}},
       vertexShader: Reflector.ReflectorShader.vertexShader.replace('varying vec4 vUv;', 'varying vec4 vUv; varying vec2 vSurface; varying vec3 vWorldPosition;').replace('vUv = textureMatrix', 'vSurface = position.xy; vWorldPosition = (modelMatrix*vec4(position,1.)).xyz; vUv = textureMatrix'),
-      fragmentShader: Reflector.ReflectorShader.fragmentShader.replace('varying vec4 vUv;', 'varying vec4 vUv; varying vec2 vSurface; varying vec3 vWorldPosition; uniform float uTime; uniform vec3 uWater;').replace('vec4 base = texture2DProj( tDiffuse, vUv );', `
+      fragmentShader: Reflector.ReflectorShader.fragmentShader.replace('varying vec4 vUv;', 'varying vec4 vUv; varying vec2 vSurface; varying vec3 vWorldPosition; uniform float uTime; uniform vec3 uWater;').replace('vec4 base = texture2DProj( tDiffuse, vUv );', mapped?riverSurface:`
         vec4 rippleUv=vUv;
         float swell=sin(vSurface.x*3.7+vSurface.y*5.2-uTime*.8);
         float ripple=sin(vSurface.x*11.3-vSurface.y*8.1+uTime*1.3+swell*.65);
@@ -1409,6 +1447,7 @@ export class GptScene extends CityScene {
         base.rgb+=glint*(.009+fresnel*.018);
       `),
     };
+    if(mapped)shader.fragmentShader=shader.fragmentShader.replace('blendOverlay( base.rgb, color )','base.rgb');
     const dpr=this.renderer.getPixelRatio();
     this.water = new Reflector(waterGeo,{textureWidth:Math.ceil(this.canvas.clientWidth*dpr),textureHeight:Math.ceil(this.canvas.clientHeight*dpr),color:'#79998e',clipBias:.003,shader});
     // Keep native-resolution reflection, but reuse it between updates while the camera rests.
@@ -2211,14 +2250,16 @@ export class GptScene extends CityScene {
     }
     this.sun.shadow.normalBias=.018;
     this.renderer.toneMappingExposure=THREE.MathUtils.lerp(1.08,1.18,dusk);
-    const horizon=blend('#dbd7c9','#344959').lerp(new THREE.Color('#87999f'),rain*.34);
+    const mapped=this.model.city.geoPlan;
+    const horizon=blend(mapped?'#c8dce3':'#dbd7c9',mapped?'#213452':'#344959').lerp(new THREE.Color('#87999f'),rain*.34);
+    if(mapped&&this.water)this.water.material.uniforms.uWater.value.copy(blend('#357974','#0c303e')).lerp(new THREE.Color('#53696b'),rain*.55);
     this.scene.background.copy(horizon);
     // Distance haze, not focus blur: nearby tiles stay crisp while far streets lose contrast.
     this.scene.fog=new THREE.FogExp2(horizon,(THREE.MathUtils.lerp(.006,.009,dusk)+rain*.006)*(this.model.city.futurePlan?.22:1));
     if(this.skyMaterial) {
       const uniforms=this.skyMaterial.uniforms;
       uniforms.bottom.value.copy(horizon);
-      uniforms.top.value.copy(blend('#8baecb','#12283f')).lerp(new THREE.Color('#738d9e'),rain*.52);
+      uniforms.top.value.copy(blend(mapped?'#669ed0':'#8baecb','#12283f')).lerp(new THREE.Color('#738d9e'),rain*.52);
       uniforms.sunDirection.value.copy(this.sun.position).sub(this.sun.target.position).normalize();
       uniforms.sunWarmth.value=(1-dusk)*(1-rain*.85);
     }
@@ -2352,6 +2393,10 @@ export class GptScene extends CityScene {
     this.frameInterval=1000/40;
     if(t-this.lastFrame<this.frameInterval)return;
     this.frameTime=t;
+    if(this.model?.city.geoPlan&&this.scene.fog?.isFogExp2) {
+      const altitude=THREE.MathUtils.smoothstep(this.camera.position.y,4,65);
+      this.scene.fog.density=THREE.MathUtils.lerp(.014,.0022,altitude)*(this.a.weather==='rain'?1.32:1);
+    }
     this.benchmarkCamera(t);
     if (this.a?.motion && this.onScreen) {
       const delta=Math.min(.05,Math.max(0,(t-(this.weatherTick||t))/1000));

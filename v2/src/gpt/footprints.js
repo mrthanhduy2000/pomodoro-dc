@@ -60,6 +60,12 @@ export function polygonHouse(b,polygons,{wall,roof,height,frontages=[],detailed=
   const shape=polygons.map(poly=>poly.map(ring=>ring.map(local))),bounds=polygonBounds(shape);
   const {minX,maxX,minZ,maxZ}=bounds,w=maxX-minX,d=maxZ-minZ;
   const geometries=new Map();
+  const finishGeometry=(material,vertices,uvs)=>{
+    if(!vertices.length)return;
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.computeVertexNormals();
+    if(!geometries.has(material))geometries.set(material,[]);geometries.get(material).push(geo);
+  };
   const prism=(polys,material,bottom,top)=>{
     if(!polys.length)return;
     const vertices=[],uvs=[];
@@ -74,10 +80,82 @@ export function polygonHouse(b,polygons,{wall,roof,height,frontages=[],detailed=
         for(const [p,y] of [[a,bottom],[a,top],[c,top],[a,bottom],[c,top],[c,bottom]])vertex(p,y);
       }
     }
-    if(!vertices.length)return;
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.computeVertexNormals();
-    if(!geometries.has(material))geometries.set(material,[]);geometries.get(material).push(geo);
+    finishGeometry(material,vertices,uvs);
+  };
+  // Only the observed river street gets this vocabulary. Retain splayed edges,
+  // courtyards and split parcels when the full shallow mounting strip cannot fit.
+  const river=detailed&&b.z>7?frontages.filter(s=>s.name==='Bạch Đằng').map(s=>local([s.x,s.z])):[];
+  const panels=river.length?new Map():null;
+  const ochre=b.id%3===0?'wall:#ddbf7b':'wall:#e5b65c';
+  const shopfront=(strip,h,length)=>{
+    // The backing sits behind all the panels within the 0.06-unit recess.
+    // The lane between the doors remains open.
+    const loft=h>=1.17,lintel=h*(loft?.49:.75);
+    const backing=(u,v,y0,y1,mat,inset=.048)=>{
+      const [ring]=strip(u,v,inset,.058-inset);
+      prism([[[...ring,ring[0]]]],mat,y0,y1);
+    };
+    backing(.13,.87,lintel,h,ochre);
+    backing(.13,.426,.065,lintel,'timber');
+    backing(.574,.87,.065,lintel,'timber');
+    backing(.426,.574,.065,.096,'paving',.006);
+    // Panel depths are distinct. Emit a pair of triangles per face, grouped
+    // by material across the house so the renderer can reuse its static batches.
+    const pane=(mat,u,v,y0,y1,inset)=>{
+      if(!panels.has(mat))panels.set(mat,{vertices:[],uvs:[]});
+      const {vertices,uvs}=panels.get(mat);
+      const [a,c]=strip(u,v,inset,0)[0].slice(0,2).map(world);
+      const put=(p,s,y)=>{vertices.push(p[0],y,p[1]);uvs.push(s*length,y);};
+      put(a,u,y0);put(a,u,y1);put(c,v,y1);put(a,u,y0);put(c,v,y1);put(c,v,y0);
+    };
+    const frame='#a57c53',sill='#af8c58',wood='timber';
+    pane(wood,.13,.87,lintel-.025,lintel+.036,.012);
+    pane(sill,.13,.87,lintel+.017,lintel+.029,.006);
+    for(const left of [.13,.574]) {
+      const right=left+.296;
+      for(const u of [left,right-.022])pane(frame,u,u+.022,.075,lintel-.025,.013);
+      pane(frame,left+.022,right-.022,.104,.121,.016);
+      pane(frame,left+.022,right-.022,lintel*.42,lintel*.42+.023,.016);
+      pane(frame,left+.022,right-.022,lintel*.8,lintel*.8+.019,.016);
+      for(let k=1;k<4;k++) {
+        const x=left+.022+.063*k;
+        pane(frame,x-.005,x+.005,.121,lintel-.025,.021);
+      }
+      for(let k=0;k<4;k++) {
+        const x=left+.029+.063*k;
+        pane('#70503b',x,x+.049,.137,lintel*.42-.009,.039);
+        pane((b.id+k)%3===0?'glow':sill,x,x+.049,lintel*.8+.026,lintel-.036,.039);
+      }
+    }
+    if(!loft) {
+      // Narrow ventilation transoms below a single-storey eave.
+      for(const u of [.18,.45,.72]) {
+        pane(wood,u,u+.10,h*.835,h*.922,.033);
+        for(let j=1;j<5;j++)pane(sill,u+.02*j-.003,u+.02*j+.003,h*.835,h*.922,.019);
+      }
+      return;
+    }
+    const bottom=lintel+.077,top=h-.096;
+    for(const u of [.16,.40,.64]) {
+      pane(wood,u,u+.20,bottom,top,.041);
+      pane((b.id%2===0||u===.40)?'glow':'#70503b',u+.057,u+.143,bottom+.036,top-.033,.035);
+      pane(wood,u+.094,u+.106,bottom+.032,top-.03,.027);
+      pane(wood,u+.055,u+.145,top-.133,top-.115,.027);
+      for(const x of [u+.007,u+.15]) {
+        pane(frame,x,x+.043,bottom+.023,top-.023,.025);
+        for(let k=1;k<6;k++) {
+          const y=bottom+(top-bottom)*k/6;
+          pane(wood,x,x+.043,y,y+.009,.019);
+        }
+      }
+    }
+    pane(wood,.13,.87,top,top+.034,.017);
+    pane(wood,.13,.87,bottom-.032,bottom+.014,.012);
+    pane(sill,.13,.87,bottom+.118,bottom+.137,.006);
+    for(let j=0;j<=22;j++) {
+      const x=.136+j*.033;
+      pane(wood,x,x+.008,bottom+.014,bottom+.118,.010);
+    }
   };
   const cut=rect=>polygonOperation('intersection',shape,rect);
   prism(shape,'paving',.015,.065);
@@ -112,9 +190,26 @@ export function polygonHouse(b,polygons,{wall,roof,height,frontages=[],detailed=
       const band=(u,v,mat,y0,y1,inset=0,thickness=.035)=>prism(polygonOperation('intersection',area,strip(u,v,inset,thickness)),mat,y0,y1);
       const mid=[(a[0]+c[0])/2,(a[1]+c[1])/2];
       const facing=frontages.some(street=>{const p=local([street.x,street.z]);return (p[0]-mid[0])*nx+(p[1]-mid[1])*nz<0;});
+      if(facing&&length>.70&&h>.72&&ring===poly[0]&&river.some(([x,z])=>{
+        const distance=Math.hypot(x-mid[0],z-mid[1]);
+        return distance<2.25&&(mid[0]-x)*nx+(mid[1]-z)*nz>.55*distance;
+      })) {
+        // Reuse the ordinary upper-wall intersection to reject notches or holes.
+        // Every inset plane is strictly inside this rectangle, even on angled lots.
+        const mount=strip(.13,.87,.002,.058),support=polygonOperation('intersection',area,mount);
+        if(support.length===1&&support[0].length===1&&support[0][0].length===5&&
+            mount[0].every(([x,z])=>support[0][0].some(p=>Math.hypot(p[0]-x,p[1]-z)<.000002))) {
+          band(0,.13,ochre,.065,h);band(.87,1,ochre,.065,h);
+          shopfront(strip,h,length);
+          band(0,1,ochre,h,roofY);
+          band(0,1,'timber',h-.055,h-.025,.014,.045);
+          continue;
+        }
+        // A clipped rectangle remains a valid upper wall for the simple facade.
+        prism(support,wall,h*.80,h);
+      } else if(facing&&length>.45)band(.13,.87,wall,h*.80,h);
       if(facing&&length>.45) {
         band(0,.13,wall,.065,h);band(.87,1,wall,.065,h);
-        band(.13,.87,wall,h*.80,h);
         band(.15,.43,'timber',.08,h*.77,.025,.025);band(.57,.85,'timber',.08,h*.77,.025,.025);
         for(const u of [.13,.45,.55,.87])band(u,Math.min(1,u+.02),'timber',.065,h*.82,.012,.03);
         band(.13,.87,'timber',h*.78,h*.83,.01,.04);
@@ -125,5 +220,6 @@ export function polygonHouse(b,polygons,{wall,roof,height,frontages=[],detailed=
       band(0,1,'timber',h-.055,h-.025,.014,.045);
     }
   }
+  if(panels)for(const [mat,{vertices,uvs}] of panels)finishGeometry(mat,vertices,uvs);
   return geometries;
 }

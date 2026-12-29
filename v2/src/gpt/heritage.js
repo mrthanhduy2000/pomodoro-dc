@@ -30,6 +30,168 @@ export function fitHeritageQuay(matrix, originZ) {
   return matrix;
 }
 
+// Hoi An heritage centre, 2024 restoration photos 1–5. Local +Z is the river face.
+// The portal roofs run across the ridge. The adjoining shrine is to the north.
+function drawChuaCau(kit,building,progress) {
+  const {box,part,beam}=kit;
+  const finish=progress>=.82;
+  const red='wall:#b94d39',lime='wall:#e5deca',blue='#395f95',wood='timber';
+  const stations=[-1.10,-.74,-.39,.39,.74,1.10];
+  const crown=x=>Math.min(1,Math.max(0,(1.10-Math.abs(x))/.71));
+  if(!building.riverBridge) {
+    box('#396e70',0,.165,0,.67,.015,2.7);
+    for(const side of [-1,1])box('stone',side*.49,.2,0,.22,.16,2.7);
+  }
+
+  // Four small arches flank a wider, straight-lintelled opening. Keep the walking
+  // lane level with the original actors and let the outer plinth rise to the centre.
+  for(const x of stations) {
+    box('stone',x,.055,0,.155,.40,.77);
+    for(const y of [.05,.13,.21])box('stone',x,y,.39,.163,.072,.032);
+    box('stone',x,.252,0,.18,.05,.825);
+    for(const side of [-1,1]) {
+      const h=.71+.09*crown(x);
+      box(wood,x,.33+h/2,.36*side,.048,h,.05);
+      box(wood,x,.31+h,.36*side,.081,.052,.106);
+    }
+    box(wood,x,1.175,0,.049,.042,.57);
+  }
+  for(let i=1;i<stations.length;i++) {
+    const a=stations[i-1],b=stations[i],span=b-a,x=(a+b)/2;
+    if(i===3)box('#a57c53',0,.248,.344,.70,.061,.095);
+    else {
+      const at=u=>[x+Math.cos(u)*.123,.131+Math.sin(u)*.119,.365];
+      for(let j=0;j<8;j++)beam('stone',at(j*Math.PI/8),at((j+1)*Math.PI/8),.037);
+    }
+    const angle=Math.atan2((crown(b)-crown(a))*.092,span);
+    const slat=(mat,y,w,h,z,d)=>part('box',mat,x,y+.092*crown(x),z,w,h,d,[0,0,angle]);
+    slat(lime,.356,span+.01,.17,.365,.094);
+    slat(lime,.293,span+.01,.028,.411,.027);
+    slat(lime,.444,span+.01,.033,.366,.119);
+    slat(wood,1.019,span+.01,.069,.366,.082);
+    if(!finish)continue;
+    slat(wood,.571,span+.01,.028,.37,.048);
+    const count=Math.floor(span/.042);
+    for(let j=1;j<count;j++) {
+      const u=a+span*j/count;
+      box(wood,u,.523+.092*crown(u),.37,.013,.153,.017);
+    }
+    for(const end of [-1,1]) {
+      const u=x+end*(span/2-.055);
+      beam(wood,[u,.974+.092*crown(u),.36],[u,1.075+.092*crown(u),.46],.016);
+    }
+  }
+  if(finish) {
+    box(wood,0,.454,.416,.46,.041,.009);
+    for(let j=-5;j<=5;j++)part('box','#bb9e6a',j*.038,.454,.423,.023,.023,.006,[0,0,Math.PI/4]);
+  }
+  for(let board=0;board<32;board++)box(wood,-1.53+(board+.5)*3.06/32,.30,0,.093,.06,.66);
+
+  // An open connection across the three inner bays leads into the shrine.
+  box('stone',0,.265,-.65,1.31,.126,.65);
+  box(red,0,.713,-.925,1.27,.86,.07);
+  for(const side of [-1,1]) {
+    box('stone',side*.49,.055,-.78,.17,.41,.20);
+    box(red,side*.60,.713,-.65,.07,.86,.55);
+    box(red,side*.867,.70,-.366,.46,.85,.075);
+    box(wood,side*.49,.735,-.35,.05,.82,.05);
+    box(wood,side*.55,.74,-.865,.048,.83,.06);
+  }
+  box(wood,0,.48,-.73,.73,.11,.22);
+  if(finish) {
+    box(wood,0,.77,-.875,.79,.50,.042);
+    box('#b7a06a',0,.79,-.849,.17,.25,.014);
+    for(const x of [-.24,.24])box('glow',x,.611,-.719,.035,.108,.035);
+  }
+
+  for(const side of [-1,1]) {
+    for(let step=0;step<6;step++)box('stone',side*(1.48+step*.078),.285-step*.049,0,.105,.09,.69);
+    box(wood,side*1.67,1.17,0,.117,.071,.91);
+    for(const edge of [-1,1]) {
+      // Enclosed red side ranges and rectangular entrances. The east relief
+      // suggests a fingered citron, the west one a pomegranate. No invented script.
+      const z=edge*.337;
+      box(red,side*1.39,.578,edge*.411,.588,1.02,.079);
+      box(red,side*1.48,1.117,edge*.411,.45,.095,.079);
+      box(red,side*1.49,1.19,edge*.411,.21,.097,.079);
+      box(red,side*1.39,.122,edge*.411,.61,.082,.103);
+      box(red,side*1.658,.605,z,.08,.973,.245);
+      for(const y of [.16,1.06])box(red,side*1.678,y,z,.117,.072,.277);
+      if(!finish)continue;
+      for(const offset of [-.102,.102])box(red,side*1.707,.614,z+offset,.055,.868,.046);
+      for(const y of [.32,.869])box(red,side*1.707,y,z,.05,.038,.184);
+      part('orb',red,side*1.718,.60,z,.052,.135,.073);
+      if(side>0)for(let j=-1;j<=1;j++)part('orb',red,1.75,.554,z+j*.036,.032,.094,.021,[.38,0,0]);
+      part('orb',red,side*1.742,.743,z,.034,.034,.039);
+      box('stone',side*1.344,.424,edge*.304,.163,.191,.148);
+      part('orb',wood,side*1.344,.602,edge*.304,.048,.092,.047);
+      part('orb',wood,side*1.344,.703,edge*.304,.042,.044,.042);
+      if(side===1)part('orb',wood,1.386,.692,edge*.304,.03,.016,.022);
+      else for(const dz of [-.037,.037])part('orb',wood,-1.344,.706,edge*.304+dz,.016,.018,.015);
+    }
+  }
+
+  // Curved pan tiles and lime fillets share the ordinary kit's instance batches.
+  // Each range uses local coordinates along its ridge and down either roof plane.
+  const range=(a,b,axis,reach,height,fall,turned=false)=>{
+    const point=(u,y,v)=>turned?[axis+v,y,u]:[u,y,axis+v];
+    const span=b-a,mid=(a+b)/2,slope=turned?0:.12*(crown(b)-crown(a))/span;
+    const top=u=>height+(u-mid)*slope;
+    const rows=Math.ceil(Math.max(0,Math.min(1,(progress-.65)/.17))*4);
+    const count=Math.round(span/.064);
+    for(const side of [-1,1]) {
+      const drop=t=>fall*(1.16*t-.16*t*t);
+      if(!finish)for(let j=0;j<Math.ceil(count/3);j++) {
+        const u=a+(j+.5)*span/Math.ceil(count/3);
+        beam(wood,point(u,top(u),0),point(u,top(u)-fall,side*reach),.015);
+      }
+      for(let row=0;row<rows;row++) {
+        const start=drop(row/4),end=drop((row+1)/4),theta=Math.atan2(end-start,reach/4);
+        const v=side*reach*(row+.5)/4,dy=(start+end)/2,length=Math.hypot(end-start,reach/4)+.008;
+        // Keep long course edges parallel to the climbing ridge in XYZ Euler order.
+        const yaw=Math.atan(slope*Math.sin(side*theta));
+        const rot=turned?[0,0,-side*theta]:[side*theta,yaw,Math.atan(slope*Math.cos(theta)*Math.cos(yaw))];
+        part('box','tile:#bd8354',...point(mid,top(mid)-dy,v),turned?length:span+.009,.021,turned?span+.009:length,rot);
+        for(let j=0;j<count;j++) {
+          const u=a+(j+.5)*span/count;
+          const tint=(j*7+row*3)%5===0?'tile:#ad6c45':'tile:#d99566';
+          const centre=point(u,top(u)-dy+.014,v);
+          if(turned)part('pole',tint,...centre,.015,length,.015,[0,0,Math.PI/2-side*theta]);
+          else part('roofTile',tint,...centre,.018,length,.018,[Math.PI/2+side*theta,0,0]);
+        }
+      }
+      const rim=(u,v)=>point(u,top(u)-drop(v)+.021,side*reach*v);
+      beam(wood,point(a,top(a)-fall-.023,side*reach),point(b,top(b)-fall-.023,side*reach),.022);
+      if(!finish)continue;
+      beam(lime,rim(a,1),rim(b,1),.016);
+      for(let j=0;j<count;j++) {
+        const u=a+(j+.5)*span/count;
+        part('box',lime,...rim(u,1),.039,.031,.039);
+      }
+      for(const u of [a,b])beam(lime,rim(u,0),rim(u,1),.022);
+    }
+    if(!finish)return;
+    const ridge=(u,y)=>point(u,top(u)+y,0);
+    for(const [y,r,material] of [[.038,.044,lime],[.082,.034,red],[.108,.022,lime],[.127,.012,blue]]) {
+      beam(material,ridge(a,y),ridge(b,y),r);
+    }
+    for(const sign of [-1,1]) {
+      const u=sign<0?a:b;
+      beam(lime,ridge(u-sign*.081,.089),ridge(u,.163),.024);
+      beam(blue,ridge(u-sign*.075,.124),ridge(u,.177),.011);
+      beam(blue,ridge(u,.177),ridge(u+sign*.027,.151),.011);
+      beam(blue,ridge(mid+sign*.086,.123),ridge(mid,.194),.012);
+    }
+    part('orb',blue,...ridge(mid,.168),.031,.038,.031);
+  };
+  range(-.39,.39,0,.476,1.401,.229);
+  for(const side of [-1,1]) {
+    range(side<0?-1.245:.39,side<0?-.39:1.245,0,.476,1.341,.229);
+    range(-.49,.49,side*1.495,.277,1.29,.15,true);
+  }
+  range(-.715,.715,-.734,.323,1.374,.21);
+}
+
 export function drawHeritageBuilding(kit, building, progress) {
   if (!heritageOf(building.key)) return false;
   const {box,part,beam,roof,gableRoof,body,window,posts,rail,garden,lantern,counter}=kit;
@@ -334,57 +496,9 @@ export function drawHeritageBuilding(kit, building, progress) {
       }
       break;
     }
-    case 'ha-chuacau-v1': {
-      // The GPT site spans the actual channel. Legacy kit callers retain their local inlet.
-      if(!building.riverBridge) {
-        box('#396e70',0,.165,0,.67,.015,2.7);
-        for(const side of [-1,1])box('stone',side*.49,.2,0,.22,.16,2.7);
-      }
-      for(const x of [-1.35,-.675,0,.675,1.35])for(const z of [-.28,.28])box('stone',x,.08,z,.16,.42,.2);
-      for(let bay=0;bay<4;bay++)for(const z of [-.34,.34])for(let stone=0;stone<8;stone++) {
-        const at=u=>[-1.35+bay*.675+u*.675,.02+Math.sin(u*Math.PI)*.2,z];
-        beam('stone',at(stone/8),at((stone+1)/8),.046);
-      }
-      for(let board=0;board<32;board++)box(timber,-1.53+(board+.5)*3.06/32,.32,0,.091,.075,.63);
-      posts([-1.4,-.7,0,.7,1.4],.33,-.32,1.19);
-      posts([-1.4,-.7,0,.7,1.4],.33,.32,1.19);
-      roof(0,1.48,0,3.4,.87,.29);
-      for(const z of [-.34,.34]) {
-        box('wall:#c3bbb0',0,.58,z,2.87,.33,.07);
-        box(timber,0,.78,z,2.92,.045,.07);
-        if(finish)for(let bar=0;bar<29;bar++)box(timber,-1.38+bar*2.76/28,1.01,z,.019,.41,.026);
-      }
-      for(const x of [-.46,.46])box('stone',x,.08,-.78,.17,.42,.2);
-      box('stone',0,.28,-.65,1.31,.08,.65);
-      box('wall:#c3bbb0',0,.79,-.925,1.24,1.08,.07);
-      for(const x of [-.6,.6])box('wall:#c3bbb0',x,.79,-.65,.07,1.08,.55);
-      for(const x of [-.49,.49])box(timber,x,.86,-.35,.055,1.15,.055);
-      box(timber,0,.49,-.73,.73,.11,.22);
-      box('#9b5b42',0,.79,-.88,.42,.47,.035);
-      box('#b7a06a',0,.79,-.852,.17,.25,.012);
-      roof(0,1.25,-.65,1.56,.8,.28);
-      for(const side of [-1,1]) {
-        roof(side*1.5,1.39,0,.46,.99,.2);
-        for(let step=0;step<6;step++)box('stone',side*(1.48+step*.078),.29-step*.049,0,.105,.09,.69);
-        for(const z of [-.3,.3]) {
-          box('wall:#c3bbb0',side*1.52,.81,z,.16,1.03,.13);
-          box('wall:#b78d73',side*1.52,1.45,z,.21,.055,.19);
-        }
-        for(let stone=0;stone<9;stone++) {
-          const at=u=>[side*1.53,.92+Math.sin(u*Math.PI)*.27,Math.cos(u*Math.PI)*.26];
-          beam('wall:#c3bbb0',at(stone/9),at((stone+1)/9),.045);
-        }
-        if(finish)for(const z of [-.28,.28]) {
-          part('orb',timber,side*1.45,.69,z,.047,.075,.045);
-          part('orb',timber,side*1.45,.79,z,.036,.04,.037);
-          if(side===1)part('orb',timber,1.49,.775,z,.03,.015,.021);
-          else for(const dz of [-.03,.03])part('orb',timber,-1.42,.65,z+dz,.03,.03,.022);
-        }
-      }
-      sign(0,1.4,.46,.73);
-      if(finish)for(const x of [-.55,.55])box('#b5ad91',x,1.8,0,.11,.022,.055);
+    case 'ha-chuacau-v1':
+      drawChuaCau(kit,building,progress);
       break;
-    }
     case 'ha-quangtrieu-v1': {
       if(building.site) {
         const cream='wall:#d3c3a0',ceramic='#75988b',stone='stone',iron='#9f4b3d';

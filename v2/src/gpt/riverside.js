@@ -4,6 +4,7 @@ import { riverKit } from './riverGeometry.js';
 import { buildBridge, AN_HOI } from './anHoiBridge.js';
 import { buildGarden } from './riverGarden.js';
 import { buildBoats } from './riverBoats.js';
+import { buildQuayKits, southFronts } from './anHoiStreet.js';
 
 const way=id=>MAP_ROADS.find(road=>road.id===id).points;
 const northEdge=p=>({
@@ -31,6 +32,19 @@ function bankAt(line,x) {
   const i=line.findIndex(p=>p.x>=x),a=line[i-1],b=line[i];
   const slope=(b.z-a.z)/(b.x-a.x);
   return {x,z:a.z+(x-a.x)*slope,yaw:-Math.atan(slope)};
+}
+
+// Continuous paving behind the southern coping. Stop at the landward edge of the
+// promenade. The approach already carries its own pavement at a higher elevation.
+function promenade(kit) {
+  kit.group('promenade',()=>{
+    for(let i=1;i<south.length;i++) {
+      const a=south[i-1],b=south[i],zShift=junction.z-AN_HOI.last.z;
+      const p=(v,t)=>[v.x+(junction.x-AN_HOI.last.x)*t,.049,v.z+zShift*t];
+      kit.face(i%2?'#a6a598':'#a4a094',[p(a,.15),p(b,.15),p(b,.795),p(a,.795)]);
+      kit.face('#837e72',[p(a,.764),p(b,.764),p(b,.776),p(a,.776)].map(([x,y,z])=>[x,y+.004,z]));
+    }
+  });
 }
 
 // Boats are movable, so these are mooring arrangements, not coordinates of individual craft.
@@ -62,6 +76,8 @@ function riverMeshes() {
     buildBridge(kit);
     buildBoats(kit);
     buildGarden(kit);
+    buildQuayKits(kit);
+    promenade(kit);
     meshes=kit.shapes;
   }
   return meshes;
@@ -84,11 +100,28 @@ function riverMaterials(scene) {
   return [body,silk];
 }
 
-export function drawRiverside(scene) {
+export function drawRiverside(scene,lots=[],fittings=[]) {
   const shapes=riverMeshes(),palette=riverMaterials(scene);
-  const placements=riverPlacements();
+  const placements=[...riverPlacements(),...southFronts(lots),...fittings,
+    {name:'promenade',x:0,y:0,z:0,yaw:0}];
+  for(const x of [-36,-31,-27,-23,-19,-14,-11,-8,-5,5.9,9.96,19,22,25,29,32,35,40,43]) {
+    const p=bankAt(south,x);
+    placements.push({name:'areca',x:p.x,z:p.z+1.12+.75*Math.sin(x)**2,y:0,yaw:x*.78});
+  }
+  // Street View shows planted broadleaf trees on the north side, palms among
+  // the south-bank gardens. Keep foliage out of the bridge approaches.
+  for(const x of [-19,-12,-6,4.3,13.3,18.3,23.3,31,38,46,58,65,72,80,84,95]) {
+    const p=bankAt(x<0?west:x<15?approach:east,x);
+    scene.tree(x,p.z-.53,.52+.14*Math.abs(Math.sin(x)),`street-edge:hoai:${x}`);
+  }
+  for(const p of fittings)if(p.name==='quayLamp') {
+    // Reuse the existing batched halos. The small wick sits inside the glass.
+    for(const s of [-1,1])scene.part('orb','glow',
+      [p.x+s*.142*Math.cos(p.yaw),1,p.z-s*.142*Math.sin(p.yaw)],[.032,.055,.032]);
+  }
   for(const [name,geometry] of Object.entries(shapes)) {
     const items=placements.filter(p=>p.name===name);
+    if(!items.length)continue;
     const transforms=items.map(p=>new THREE.Matrix4().makeRotationY(p.yaw).setPosition(p.x,p.y,p.z));
     geometry.forEach((geo,i)=>{
       if(!geo)return;

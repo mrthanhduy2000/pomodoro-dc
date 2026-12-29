@@ -1,3 +1,13 @@
+> **2026-12-29 Riverfront follow-up** — Use docs/HOI_AN_PARCELS.md for five dated
+> viewpoints and observed versus inferred details. Compare the An Hoi crossing looking
+> north, Chua Cau looking upstream, the sampans and the south garden with the new controls.
+> Most of the south bank lacks source outlines. Its illustrative fronts use the street axis,
+> with two omitted at the western return to respect mapped buildings. Retain protected lots,
+> the crossing street and neighbouring roofs. Never add them to collected buildings.
+> The map, stored plans, immutable anchors, light count and pixel density are unchanged.
+> Shared indexed river geometry uses linear byte colours. Bridge lanterns and warm panes
+> reuse the sky clock. Only the mapped river gets the broken reflection shader.
+
 > **2026-12-29 Hoai riverfront** — Web-native Three.js per the updated brief.
 > OSM 35952574, 1281365649 and 1281365650 carry the raised deck. Keep 160628026 as road.
 > Both shores share the deck endpoints. Use the existing map version and projection.

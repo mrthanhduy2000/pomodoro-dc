@@ -1,3 +1,11 @@
+## 2026-12-29 — Street View pass on both riverbanks
+
+Revise the two bridges, sampans, mooring bollards and twin quay lamps using street-level
+photography. Add palms, a paved promenade and a separate illustrated row of shopfronts
+on the south bank. Detail the recessed timber bays on the north bank. Break the water
+reflection into ripples, tint the current at night, and offer two additional views with
+links to the real locations. Share indexed geometry without loading external models.
+
 ## 2026-12-29 — An Hoi bridge and the Hoai riverfront
 
 Build the mapped An Hoi bridge in the web scene. Add open sampans, roofed launches and

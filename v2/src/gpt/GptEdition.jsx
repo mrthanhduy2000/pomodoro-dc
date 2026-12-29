@@ -20,7 +20,8 @@ const TABS = [['focus', 'Tập trung'], ['city', 'Thành phố'], ['stats', 'Nh�
 const SHAPES = { house: 'Nhà phố', hall: 'Nhà cộng đồng', market: 'Chợ ven phố', tower: 'Tháp đồng hồ', temple: 'Nhà văn hóa' };
 
 function Scene(props) {
-  return <Suspense fallback={<div className="gpt-scene-loading">Đang mở góc phố…</div>}><Canvas {...props} /></Suspense>;
+  const loading=<div className="gpt-scene-loading" role="status">Đang mở góc phố…</div>;
+  return <Suspense fallback={loading}><Canvas {...props} />{loading}</Suspense>;
 }
 
 function Atmosphere({ value, onChange }) {
@@ -90,7 +91,9 @@ function CityWorkspace({ app, appearance, sample, onSampleChange }) {
   const [previewWork, setPreviewWork] = useState(false);
   const [previewPercent, setPreviewPercent] = useState(35);
   useEffect(()=>{
-    if(appearance.place==='hoian'&&scene?.model?.city.geoPlan)scene.viewDistrict(DISTRICTS[0],0);
+    if(appearance.place!=='hoian'||!scene?.model?.city.geoPlan)return;
+    if(scene.model.city.presentationSample)scene.viewRiverside('anHoi',0);
+    else scene.viewDistrict(DISTRICTS[0],0);
   },[scene,appearance.place]);
   const [renderedPreview, setRenderedPreview] = useState(35);
   useEffect(()=>{

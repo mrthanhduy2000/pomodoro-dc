@@ -1,3 +1,14 @@
+> **2026-12-30 Riverfront browser review** — A fast sequence of light and viewpoint changes
+> showed stale reflections when every frame qualified for a shadow update. A deferred
+> reflection now gets the next frame, even when shadows are due again. Sky-only changes
+> update the current scene in place. Keep the opening message until the first render.
+> The Hoi An preview opens at An Hoi. Earned progress retains its original district view.
+> Measure quay setbacks from the edge of the displayed path. The old 0.75 centreline
+> threshold barely cleared the 0.745 half-width and hid most detailed timber bays.
+> Keep the original roof selection. Validate both launch and sampan views. Bare
+> polygon walls share material buffers and skip clipping only for contained rectangles
+> inside certified convex parcels. Positions, map date, credit and saved state stay fixed.
+
 > **2026-12-29 Riverfront follow-up** — Use docs/HOI_AN_PARCELS.md for five dated
 > viewpoints and observed versus inferred details. Compare the An Hoi crossing looking
 > north, Chua Cau looking upstream, the sampans and the south garden with the new controls.

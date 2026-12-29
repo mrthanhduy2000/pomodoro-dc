@@ -1,3 +1,10 @@
+## 2026-12-30 — Riverfront first view and reflections
+
+Open the Hoi An preview at An Hoi and keep a visible status until the scene draws.
+Include recessed Bach Dang shopfronts beyond the pavement. Share buffer allocations
+and skip unnecessary clipping on contained convex wall strips. Reuse the scene when
+switching light. Refresh reflections even when shadow updates are continuously due.
+
 ## 2026-12-29 — Street View pass on both riverbanks
 
 Revise the two bridges, sampans, mooring bollards and twin quay lamps using street-level

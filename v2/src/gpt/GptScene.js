@@ -249,13 +249,19 @@ export class GptScene extends CityScene {
     model={...model,city:projectGptCity(model.city)};
     if(model.placementBlueprint!==this.model?.placementBlueprint||JSON.stringify(model.placementSites)!==JSON.stringify(this.model?.placementSites))this.signature='';
     if (model.selectedPlan !== this.model?.selectedPlan) this.renderDirty=true;
-    const signature = JSON.stringify({ ...model.appearance, motion: undefined });
+    // Light changes affect uniforms and the sky, never the mapped parcels or their geometry.
+    const lightChanged = this.a && model.appearance && this.a.light !== model.appearance.light;
+    const signature = JSON.stringify({ ...model.appearance, motion: undefined, light: undefined });
     if (signature !== this.appearanceSignature) {
       this.appearanceSignature = signature;
       this.signature = '';
     }
-    if (this.a && model.appearance) this.a.motion = model.appearance.motion;
+    if (this.a && model.appearance) {
+      this.a.motion = model.appearance.motion;
+      this.a.light = model.appearance.light;
+    }
     super.setModel(model);
+    if (lightChanged) this.applySky(true);
   }
 
   /** GPT-only framing: choose a clear approach instead of a fixed view through the next roof. */
@@ -835,10 +841,10 @@ export class GptScene extends CityScene {
     const corridors=['Trần Phú','Nguyễn Thái Học','Bạch Đằng'];
     const frontages=new Map();
     for(const name of corridors) {
-      const segments=MAP_ROADS.filter(r=>r.name===name).flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b})));
+      const segments=MAP_ROADS.filter(r=>r.name===name).flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,halfWidth:mappedStreetProfile(r).halfWidth})));
       const candidates=context.map(house=>{
         let nearest={distance:Infinity,gap:Infinity};
-        for(const {a,b} of segments) {
+        for(const {a,b,halfWidth} of segments) {
           const dx=b.x-a.x,dz=b.z-a.z,length2=dx*dx+dz*dz;
           if(length2<.0001)continue;
           const t=Math.max(0,Math.min(1,((house.x-a.x)*dx+(house.z-a.z)*dz)/length2));
@@ -846,10 +852,15 @@ export class GptScene extends CityScene {
           const cos=Math.cos(house.yaw),sin=Math.sin(house.yaw),hx=x-house.x,hz=z-house.z;
           const gap=Math.hypot(Math.max(0,Math.abs(cos*hx-sin*hz)-house.width*.47),
             Math.max(0,Math.abs(sin*hx+cos*hz)-house.depth*.47));
-          if(gap<nearest.gap||(gap===nearest.gap&&distance<nearest.distance))nearest={x,z,distance,gap};
+          if(gap<nearest.gap||(gap===nearest.gap&&distance<nearest.distance))nearest={x,z,distance,gap,halfWidth};
         }
-        return {house,name,...nearest};
-      }).filter(c=>c.gap<.75).sort((a,b)=>a.gap-b.gap||a.distance-b.distance||a.house.id-b.house.id).slice(0,72);
+        // Measure from the pavement edge along the surveyed waterfront. The eastern
+        // launches face a deeper setback. Never expand the roof-channel selection.
+        const quay=name==='Bạch Đằng'&&house.x<85&&house.z>7&&house.z<nearest.z;
+        const setback=quay?(house.x>55?2.75:1.5):0;
+        const reach=quay?nearest.halfWidth+setback:0;
+        return {house,name,...nearest,reach};
+      }).filter(c=>c.gap<.75||c.gap<c.reach).sort((a,b)=>a.gap-b.gap||a.distance-b.distance||a.house.id-b.house.id).slice(0,72);
       for(const c of candidates) {
         if(!frontages.has(c.house.id))frontages.set(c.house.id,[]);
         frontages.get(c.house.id).push(c);
@@ -893,7 +904,7 @@ export class GptScene extends CityScene {
       }
       frontage=[nearest];
     }
-    const geometries=polygonHouse(b,polygons,{wall,roof,height,frontages:frontage,detailed:!!frontages?.length});
+    const geometries=polygonHouse(b,polygons,{wall,roof,height,frontages:frontage,detailed:!!frontages?.some(s=>s.gap<.75)});
     for(const [material,parts] of geometries) {
       if(!this.mapPolygonBatches.has(material))this.mapPolygonBatches.set(material,[]);
       this.mapPolygonBatches.get(material).push(...parts);
@@ -1452,16 +1463,24 @@ export class GptScene extends CityScene {
     this.water = new Reflector(waterGeo,{textureWidth:Math.ceil(this.canvas.clientWidth*dpr),textureHeight:Math.ceil(this.canvas.clientHeight*dpr),color:'#79998e',clipBias:.003,shader});
     // Keep native-resolution reflection, but reuse it between updates while the camera rests.
     const reflect=this.water.onBeforeRender;
+    this.reflectionPending=false;
     const previousView=new THREE.Matrix4();
     let reflectedAt=-Infinity;
     this.water.onBeforeRender=(renderer,scene,camera,...args)=>{
       const now=this.frameTime||0;
       const moving=!previousView.equals(camera.matrixWorldInverse);
-      // Do not stack a full reflection on a frame that already refreshed full-resolution shadows.
-      if(this.shadowWasDue&&Number.isFinite(reflectedAt)){this.renderDirty=true;return;}
-      if(!this.reflectionDirty && ((!moving && !this.a.motion) || now-reflectedAt<(moving?80:125)))return;
+      // Never indefinitely reuse a projected image from another viewpoint. A slow
+      // device may be due for shadows on every frame. Give water the next turn.
+      const arrived=moving&&!this.fly&&!this.benchmark&&(!this.a.motion||this.bloom.enabled);
+      if(!this.reflectionDirty&&!this.reflectionPending&&!arrived) {
+        if((!moving&&!this.a.motion)||now-reflectedAt<(moving?80:125))return;
+        if(this.shadowWasDue&&Number.isFinite(reflectedAt)){
+          this.reflectionPending=true;this.renderDirty=true;return;
+        }
+      }
       reflect.call(this.water,renderer,scene,camera,...args);
-      previousView.copy(camera.matrixWorldInverse);reflectedAt=now;this.reflectionDirty=false;
+      previousView.copy(camera.matrixWorldInverse);reflectedAt=now;
+      this.reflectionPending=false;this.reflectionDirty=false;
     };
     this.water.rotation.x=-Math.PI/2; this.water.position.set(0,.018,centerZ);
     this.world.add(this.water); this.disposables.push(waterGeo,this.water);
@@ -2362,6 +2381,7 @@ export class GptScene extends CityScene {
     this.bloomPosition.copy(this.camera.position);this.bloomRotation.copy(this.camera.quaternion);
     this.shadowWasDue=this.renderer.shadowMap.needsUpdate;
     this.composer.render();
+    if(!this.canvas.hasAttribute('data-scene-ready'))this.canvas.setAttribute('data-scene-ready','');
     this.recordBenchmark();
   }
 
@@ -2406,7 +2426,7 @@ export class GptScene extends CityScene {
       // Static architecture keeps its full-resolution shadow map between small actor updates.
       this.camera.updateMatrixWorld();
       const orbiting=this.lastRenderedView && !this.lastRenderedView.equals(this.camera.matrixWorld);
-      if(t-(this.shadowTick||0)>=(orbiting?350:125)){this.renderer.shadowMap.needsUpdate=true;this.shadowTick=t;}
+      if(!this.reflectionPending&&t-(this.shadowTick||0)>=(orbiting?350:125)){this.renderer.shadowMap.needsUpdate=true;this.shadowTick=t;}
       if (this.water) this.water.material.uniforms.uTime.value=time;
       for(const boat of this.boats||[]) { const phase=boat.userData.phase;boat.position.y=.055+Math.sin(time*.8+phase)*.009;boat.rotation.z=Math.sin(time*.65+phase)*.012;boat.position.x=boat.userData.mooringX+Math.sin(time*.45+phase)*.015;boat.position.z=boat.userData.mooringZ+Math.sin(time*.57+phase)*.012;if(boat.userData.oar)boat.userData.oar.rotation.y=Math.sin(time*1.4)*.16; }
       this.animatePeople(time);

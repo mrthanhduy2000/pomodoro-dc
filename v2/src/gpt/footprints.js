@@ -59,16 +59,16 @@ export function polygonHouse(b,polygons,{wall,roof,height,frontages=[],detailed=
   const world=p=>[b.x+cos*p[0]+sin*p[1],b.z-sin*p[0]+cos*p[1]];
   const shape=polygons.map(poly=>poly.map(ring=>ring.map(local))),bounds=polygonBounds(shape);
   const {minX,maxX,minZ,maxZ}=bounds,w=maxX-minX,d=maxZ-minZ;
-  const geometries=new Map();
-  const finishGeometry=(material,vertices,uvs)=>{
-    if(!vertices.length)return;
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.computeVertexNormals();
-    if(!geometries.has(material))geometries.set(material,[]);geometries.get(material).push(geo);
+  // Share a stream for all pieces of a material before allocating Three buffers.
+  // Keep triangles unindexed so the sharp edges retain their original normals.
+  const streams=new Map();
+  const stream=material=>{
+    if(!streams.has(material))streams.set(material,{vertices:[],uvs:[]});
+    return streams.get(material);
   };
   const prism=(polys,material,bottom,top)=>{
     if(!polys.length)return;
-    const vertices=[],uvs=[];
+    const {vertices,uvs}=stream(material);
     const vertex=(p,y)=>{const q=world(p),heightAt=typeof y==='function'?y(p):y;vertices.push(q[0],heightAt,q[1]);uvs.push(q[0],material==='timber'?heightAt:q[1]);};
     for(const poly of polys) {
       const rings=poly.map(r=>r.slice(0,-1).map(p=>new THREE.Vector2(...p))).filter(r=>r.length>=3);
@@ -80,12 +80,12 @@ export function polygonHouse(b,polygons,{wall,roof,height,frontages=[],detailed=
         for(const [p,y] of [[a,bottom],[a,top],[c,top],[a,bottom],[c,top],[c,bottom]])vertex(p,y);
       }
     }
-    finishGeometry(material,vertices,uvs);
   };
   // Only the observed river street gets this vocabulary. Retain splayed edges,
   // courtyards and split parcels when the full shallow mounting strip cannot fit.
-  const river=detailed&&b.z>7?frontages.filter(s=>s.name==='Bạch Đằng').map(s=>local([s.x,s.z])):[];
-  const panels=river.length?new Map():null;
+  const river=b.z>7?frontages.filter(s=>s.name==='Bạch Đằng').map(s=>({
+    point:local([s.x,s.z]),reach:Math.max(2.25,(s.reach||0)+.25),
+  })):[];
   const ochre=b.id%3===0?'wall:#ddbf7b':'wall:#e5b65c';
   const shopfront=(strip,h,length)=>{
     // The backing sits behind all the panels within the 0.06-unit recess.
@@ -102,8 +102,7 @@ export function polygonHouse(b,polygons,{wall,roof,height,frontages=[],detailed=
     // Panel depths are distinct. Emit a pair of triangles per face, grouped
     // by material across the house so the renderer can reuse its static batches.
     const pane=(mat,u,v,y0,y1,inset)=>{
-      if(!panels.has(mat))panels.set(mat,{vertices:[],uvs:[]});
-      const {vertices,uvs}=panels.get(mat);
+      const {vertices,uvs}=stream(mat);
       const [a,c]=strip(u,v,inset,0)[0].slice(0,2).map(world);
       const put=(p,s,y)=>{vertices.push(p[0],y,p[1]);uvs.push(s*length,y);};
       put(a,u,y0);put(a,u,y1);put(c,v,y1);put(a,u,y0);put(c,v,y1);put(c,v,y0);
@@ -180,6 +179,15 @@ export function polygonHouse(b,polygons,{wall,roof,height,frontages=[],detailed=
       }
     }
     prism(polygonOperation('intersection',area,rectangle(minX-.01,ridge-.022,maxX+.01,ridge+.022)),roof,h+rise,h+rise+.035);
+    // A convex, hole-free footprint can certify an inset by its four corners.
+    // Notched or split lots always go through full polygon clipping.
+    const boundary=area[0][0];
+    const inside=([x,z])=>boundary.every(([u,v],i)=>{
+      if(!i)return true;
+      const [a,b]=boundary[i-1];
+      return (u-a)*(z-b)-(v-b)*(x-a)>=-1e-12;
+    });
+    const convex=area.length===1&&area[0].length===1&&boundary.length<=12&&boundary.every(inside);
     for(const poly of area)for(const ring of poly)for(let i=1;i<ring.length;i++) {
       const a=ring[i-1],c=ring[i],dx=c[0]-a[0],dz=c[1]-a[1],length=Math.hypot(dx,dz);if(length<.06)continue;
       const nx=-dz/length,nz=dx/length;
@@ -187,12 +195,16 @@ export function polygonHouse(b,polygons,{wall,roof,height,frontages=[],detailed=
         [a[0]+dx*v+nx*inset,a[1]+dz*v+nz*inset],[a[0]+dx*v+nx*(inset+thickness),a[1]+dz*v+nz*(inset+thickness)],
         [a[0]+dx*u+nx*(inset+thickness),a[1]+dz*u+nz*(inset+thickness)]]];
       // Intersection keeps all timber, plaster and thresholds inside the source outline.
-      const band=(u,v,mat,y0,y1,inset=0,thickness=.035)=>prism(polygonOperation('intersection',area,strip(u,v,inset,thickness)),mat,y0,y1);
+      const band=(u,v,mat,y0,y1,inset=0,thickness=.035)=>{
+        const rect=strip(u,v,inset,thickness),r=rect[0];
+        if(convex&&r.every(inside))prism([[[...r,r[0]]]],mat,y0,y1);
+        else prism(polygonOperation('intersection',area,rect),mat,y0,y1);
+      };
       const mid=[(a[0]+c[0])/2,(a[1]+c[1])/2];
       const facing=frontages.some(street=>{const p=local([street.x,street.z]);return (p[0]-mid[0])*nx+(p[1]-mid[1])*nz<0;});
-      if(facing&&length>.70&&h>.72&&ring===poly[0]&&river.some(([x,z])=>{
+      if(facing&&length>.70&&h>.72&&ring===poly[0]&&river.some(({point:[x,z],reach})=>{
         const distance=Math.hypot(x-mid[0],z-mid[1]);
-        return distance<2.25&&(mid[0]-x)*nx+(mid[1]-z)*nz>.55*distance;
+        return distance<reach&&(mid[0]-x)*nx+(mid[1]-z)*nz>.55*distance;
       })) {
         // Reuse the ordinary upper-wall intersection to reject notches or holes.
         // Every inset plane is strictly inside this rectangle, even on angled lots.
@@ -220,6 +232,12 @@ export function polygonHouse(b,polygons,{wall,roof,height,frontages=[],detailed=
       band(0,1,'timber',h-.055,h-.025,.014,.045);
     }
   }
-  if(panels)for(const [mat,{vertices,uvs}] of panels)finishGeometry(mat,vertices,uvs);
+  const geometries=new Map();
+  for(const [material,{vertices,uvs}] of streams) {
+    if(!vertices.length)continue;
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.computeVertexNormals();
+    geometries.set(material,[geo]);
+  }
   return geometries;
 }

@@ -407,3 +407,15 @@ with four reusable house types. Preserve the break at Chau Thuong Van and check 
 when rebuilding. The northern shop panels stay within the clipped building walls. The two
 additional close views use the same navigation as the earlier river stops. There is no runtime
 model download. The illustrated house row is separate from all construction and collection data.
+
+### Old town from the street (2026-12-30)
+The preview opens just above Tran Phu. Ten selectable street cameras sit over mapped roads.
+Keep the new street picker available when the research section is folded. The guide provides
+external photo links. Their dates and positions differ. At pedestrian height show a continuous
+run of individually aged houses, with darker threshold stone, recessed shops, short lofts,
+open or closed shutters, decorated gables and occasional arched galleries. Include clay and
+darkened roof runs with lips, channels and raised ridges. Omit projecting detail where the
+mount cannot fit. Vary paving, lamp placement, shop objects and canopy by street.
+The sky follows the eye and the shadow camera frames the current neighbourhood. Window and
+silk emission share the time of day. Keep native pixels, the light count and the existing
+landmark, collection and placement paths. Surface sheets are generated locally.

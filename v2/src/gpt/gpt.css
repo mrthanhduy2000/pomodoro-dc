@@ -85,7 +85,8 @@
 .gpt-scene-caption { position: absolute; bottom: 20px; left: 20px; display: flex; align-items: center; gap: 9px; color: var(--ink); background: #fbf9f2eb; padding: 10px 14px; border-radius: 22px; font-size: 11px; pointer-events: none; }
 .gpt-live-dot { width: 6px; height: 6px; background: #5a7d54; border-radius: 50%; }
 .gpt-camera-tools { position: absolute; top: 18px; left: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
-.gpt-camera-tools button { border: 1px solid #fff9; background: #fbf9f2eb; border-radius: 22px; padding: 10px 14px; color: var(--ink); font-size: 11px; }
+.gpt-camera-tools select { cursor: pointer; width: 120px; color-scheme: light; }
+.gpt-camera-tools select, .gpt-camera-tools button { border: 1px solid #fff9; background: #fbf9f2eb; border-radius: 22px; padding: 10px 14px; color: var(--ink); font-size: 11px; }
 .gpt-blueprints { display: grid; gap: 6px; }
 .gpt-blueprints button { display: flex; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: transparent; text-align: left; padding: 10px; }
 .gpt-blueprints button:hover { background: var(--accent-soft); border-color: #a2b89e; }
@@ -138,6 +139,11 @@
   .gpt-season-label { top: 14px; right: 14px; }
   .gpt-city-workspace { display: flex; flex-direction: column; height: auto; min-height: 0; }
   .gpt-city-stage { height: 440px; }
+  .gpt-camera-tools { top: 9px; left: 9px; right: 9px; gap: 4px; }
+  .gpt-camera-tools button, .gpt-camera-tools select { padding: 8px; }
+  .gpt-camera-tools select { width: 104px; }
+  .gpt-map-attribution { bottom: 6px; right: 8px; }
+  .gpt-scene-caption { bottom: 34px; left: 8px; }
   .gpt-city-inspector { border-top: 1px solid var(--line); overflow: visible; }
   .gpt-city-inspector h2 { font-size: 29px; }
   .gpt-footer { padding: 17px 15px; font-size: 9px; gap: 15px; }

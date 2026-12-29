@@ -1,3 +1,16 @@
+> **2026-12-30 Old town streets** — The mapped preview now starts above Tran Phu.
+> Use the street picker to see all ten named streets from inside the walking corridor.
+> The guide links six additional panoramas near these camera stops. See
+> docs/HOI_AN_PARCELS.md for dates and interpretation. Preserve both the road margin
+> and the interiors of holes in clipped footprints. New doors, shutters, galleries,
+> lighting, trees and suspended lamps are display objects. Never use them as sites.
+> Polygon UVs follow the ridge. Reuse shared colour and relief sheets and keep
+> positions at full precision when batching. The shadow camera follows the viewing
+> area in discrete steps. Test roof view, street view, light changes, earned mode and
+> both riverbanks. The preview has 1,996 polygon shells after clearance in an empty
+> city fixture. Counts vary with reservations and do not represent earned buildings.
+> The three named peripheral districts still need separate source coverage.
+
 > **2026-12-30 Riverfront browser review** — A fast sequence of light and viewpoint changes
 > showed stale reflections when every frame qualified for a shadow update. A deferred
 > reflection now gets the next frame, even when shadows are due again. Sky-only changes

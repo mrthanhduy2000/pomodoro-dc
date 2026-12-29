@@ -1,3 +1,12 @@
+## 2026-12-30 — Old town architecture and streets
+
+Rebuild the mapped context with recessed wooden bays, hinged shutters, galleries,
+plaster gables and ridged tile materials. Shade the ground from clipped house outlines.
+Add street-specific planting and paving, hanging lanterns, bicycles, planters and deep
+background vegetation. Offer ten street cameras, a roof view and six new photo links.
+Keep mapped coordinates and earned progress intact. Limit geometry storage with packed
+normals, shared maps and neighbourhood culling.
+
 ## 2026-12-30 — Riverfront first view and reflections
 
 Open the Hoi An preview at An Hoi and keep a visible status until the scene draws.

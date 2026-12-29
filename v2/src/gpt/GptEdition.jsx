@@ -10,6 +10,7 @@ import SettingsView from '../ui/SettingsView.jsx';
 import { hoursMinutes } from '../ui/format.js';
 import { PLACES, SEASONS, postcardCity, readAppearance, snowIn } from './art.js';
 import { regionalCity, DISTRICTS, MAP_ROADS, HOIAN_MAP, TANKY_NEIGHBOURS } from './world.js';
+import { TOWN_VIEWS, STREET_PHOTOS } from './oldTownViews.js';
 import { mapReference } from '../engine/hoianMap.js';
 import { parcelCandidates, mappedCandidates, parcelProfile, PARCEL_DISTRICTS } from '../engine/parcels.js';
 import { HOIAN_NAMES } from './hoian.js';
@@ -64,6 +65,11 @@ function HoiAnMapGuide({scene,motion}) {
         <button key={id} type="button" onClick={()=>scene?.viewRiverside(id,motion?900:0)}>{label} ↗</button>)}
     </div>
     <small>Hai đầu cầu theo bản đồ. Dãy nhà phía Nguyễn Phúc Chu, mép nước, thuyền và tượng được ước lệ theo ảnh.</small>
+    <p><a href="https://hoiancreativecity.com/vi/duong-tran-phu-hoi-an-vao-top-con-duong-dep-nhat-the-gioi" target="_blank" rel="noreferrer">Trần Phú từ trên cao ↗</a> · <a href="https://hoianheritage.danang.gov.vn/vi/di-san-van-hoa/Nha-pho/nha-pho-261.html" target="_blank" rel="noreferrer">Kiến trúc nhà phố ↗</a></p>
+    <details><summary>Ảnh Street View trong phố</summary>
+      <p>{STREET_PHOTOS.map(photo=><a key={photo.name} href={photo.url} target="_blank" rel="noreferrer">{photo.name} · {photo.date} ↗<br /></a>)}</p>
+      <small>Ảnh chụp gần các điểm dừng, khác thời điểm. Hình dáng từng nhà được ước lệ.</small>
+    </details>
     <p>Đối chiếu ảnh thật · <a href="https://www.google.com/maps/@?api=1&map_action=pano&pano=ASGRbIwnlGQt5N0Yty2P5A&heading=8" target="_blank" rel="noreferrer">Trên cầu ↗</a> · <a href="https://www.google.com/maps/@?api=1&map_action=pano&pano=CIHM0ogKEICAgIDqxfXfrwE&heading=265" target="_blank" rel="noreferrer">Bạch Đằng ↗</a> · <a href="https://www.google.com/maps/@?api=1&map_action=pano&pano=CIABIhCKVrHwE-EC62uI9iQ-lH1M&heading=8" target="_blank" rel="noreferrer">Bờ nam ↗</a></p>
     <p><a href="https://www.hoianworldheritage.org.vn/en/photos/moment/hoi-an-2023-4.hwh" target="_blank" rel="noreferrer">Ảnh Hội An 2023 ↗</a> · <a href="https://baodanang.vn/thay-van-mat-cau-an-hoi-3082428.html" target="_blank" rel="noreferrer">Mặt cầu An Hội ↗</a></p>
     <div className="gpt-preview-types">{TANKY_NEIGHBOURS.map(house=><button type="button" key={house.id}
@@ -92,7 +98,7 @@ function CityWorkspace({ app, appearance, sample, onSampleChange }) {
   const [previewPercent, setPreviewPercent] = useState(35);
   useEffect(()=>{
     if(appearance.place!=='hoian'||!scene?.model?.city.geoPlan)return;
-    if(scene.model.city.presentationSample)scene.viewRiverside('anHoi',0);
+    if(scene.model.city.presentationSample)scene.viewTown(TOWN_VIEWS[0],0);
     else scene.viewDistrict(DISTRICTS[0],0);
   },[scene,appearance.place]);
   const [renderedPreview, setRenderedPreview] = useState(35);
@@ -140,8 +146,15 @@ function CityWorkspace({ app, appearance, sample, onSampleChange }) {
         <div className="gpt-scene-caption"><span className="gpt-live-dot" /><span>{sample ? (appearance.place==='hoian'?'Hội An · xem trước 3D, không tính tiến độ':'Phố mẫu · không tính vào tiến độ') : (appearance.place==='hoian'?`${city.buildings.length} công trình của bạn · nền nhà tham chiếu`:`${city.buildings.length} công trình · ${city.totalBricks} viên gạch`)}</span></div>
         {appearance.place==='hoian'&&<a className="gpt-map-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>}
         <div className="gpt-camera-tools">
-          <button type="button" onClick={() => scene?.frameCity(appearance.motion ? 900 : 0)} title="Đưa máy ảnh về toàn cảnh">Toàn cảnh</button>
-          {appearance.place==='hoian' && <><button type="button" onClick={()=>scene?.viewQuarter('river',appearance.motion?1000:0)}>Dạo bờ sông</button><button type="button" onClick={()=>scene?.viewQuarter('bridge',appearance.motion?1000:0)}>Chùa Cầu</button><button type="button" onClick={()=>scene?.viewRiverside('anHoi',appearance.motion?900:0)}>Cầu An Hội</button><button type="button" onClick={()=>scene?.viewQuarter('market',appearance.motion?1000:0)}>Ghé chợ</button></>}
+          <button type="button" onClick={() => appearance.place==='hoian'?scene?.viewDistrict(DISTRICTS[0],appearance.motion?900:0):scene?.frameCity(appearance.motion ? 900 : 0)} title="Đưa máy ảnh về toàn cảnh">Toàn cảnh</button>
+          {appearance.place==='hoian' && <><select aria-label="Dạo phố cổ" value="" onChange={event=>{
+            const frame=TOWN_VIEWS.find(item=>String(item.id)===event.target.value);
+            if(frame)scene?.viewTown(frame,appearance.motion?1000:0);
+          }}>
+            <option value="" disabled>Dạo phố cổ</option>
+            <option value="roofs">{TOWN_VIEWS[0].label}</option>
+            <optgroup label="Tầm mắt người đi bộ">{TOWN_VIEWS.slice(1).map(stop=><option key={stop.id} value={stop.id}>{stop.label}</option>)}</optgroup>
+          </select><button type="button" onClick={()=>scene?.viewQuarter('river',appearance.motion?1000:0)}>Dạo bờ sông</button><button type="button" onClick={()=>scene?.viewQuarter('bridge',appearance.motion?1000:0)}>Chùa Cầu</button><button type="button" onClick={()=>scene?.viewRiverside('anHoi',appearance.motion?900:0)}>Cầu An Hội</button><button type="button" onClick={()=>scene?.viewQuarter('market',appearance.motion?1000:0)}>Ghé chợ</button></>}
           <button type="button" onClick={() => { onSampleChange(!sample); setPick(null); setBlueprint(null); setPreviewWork(false); }}>{sample ? 'Tiến độ của tôi' : 'Xem trước 3D'}</button>
         </div>
 

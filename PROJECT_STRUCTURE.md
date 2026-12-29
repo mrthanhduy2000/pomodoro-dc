@@ -1331,3 +1331,10 @@ heavy outline data and geometry remain lazy in the GPT city renderer. No command
 `anHoiBridge.js`, `riverBoats.js`, `riverGarden.js` and `anHoiStreet.js` to build local designs
 through `riverGeometry.js`. The street module owns the illustrative southern shopfronts,
 their clearance, quay lamps, bollards and palms. All six modules load with GptScene only.
+
+### GPT old town (2026-12-30)
+Under `v2/src/gpt/`, `oldTownViews.js` supplies street frames and source links to the inspector.
+The lazy renderer uses `oldTownFacades.js` for recessed bays and the joinery atlas,
+`oldTownSurfaces.js` for packed blocks, contact shading and tile materials,
+`oldTownLanterns.js` for eave and street lighting, `oldTownLandscape.js` for the planted
+backdrop and `oldTownStreet.js` for sidewalk trees and frontage objects.

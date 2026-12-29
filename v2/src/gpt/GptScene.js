@@ -16,6 +16,11 @@ import { drawHoiAnBuilding } from './hoian.js';
 import { MAP_ROADS, mapPoint, mapReference, MAP_STREET_SEGMENTS, mappedStreetProfile, streetEnvelopeFit } from '../engine/hoianMap.js';
 import { AN_HOI } from './anHoiBridge.js';
 import { SHORE, drawRiverside } from './riverside.js';
+import { hangLanterns, lanternStrings } from './oldTownLanterns.js';
+import { townMaps, streetShade, shadeGround, townBlocks } from './oldTownSurfaces.js';
+import { joineryAtlas } from './oldTownFacades.js';
+import { drawOldTownStreet } from './oldTownStreet.js';
+import { drawOldTownLandscape } from './oldTownLandscape.js';
 import { TANKY_NEIGHBOURS } from './world.js';
 import mappedContext from './hoian-buildings.json' with { type: 'json' };
 import { availableFootprint, footprintArea, polygonBounds, polygonHouse, sourceFootprint } from './footprints.js';
@@ -325,6 +330,8 @@ export class GptScene extends CityScene {
 
   rebuild() {
     this.clearWorld();
+    this.controls.maxPolarAngle=Math.PI*(this.model.city.geoPlan?.5:.46);
+    this.shadowCell=null;
     // Preserve the 40 Hz budget, carrying fractional frame time instead of dropping alternate 60 Hz callbacks.
     this.frameInterval=1000/40;
     if(import.meta.env.DEV && new URLSearchParams(location.search).get('bench')==='gpt'){this.renderer.setPixelRatio(2);this.resize();}
@@ -428,18 +435,26 @@ export class GptScene extends CityScene {
   material(key) {
     if (this.artMaterials.has(key)) return this.artMaterials.get(key);
     const p = this.palette;
-    const colors = { lanternRed:'#b9442a', plaster: p.wall, timber: p.wood, tile: this.snow ? '#e6e8e1' : p.roof, stone: '#a2a297', paving: this.snow ? '#d9ded9' : '#b9b09a', leaf: this.snow ? '#a5b8a5' : this.a.season === 'autumn' ? '#b0803e' : p.leaf, flower: this.a.season === 'spring' ? '#e5b2bc' : p.flower, glow: '#e6ac56', iron: '#3b514a', candidate: '#d6b96b' };
+    const colors = { joinery:'#ffffff', oldRoad:this.snow?'#ebece6':'#aaa6a1', oldEarth:this.snow?'#ecede9':'#beb290', lanternRed:'#b9442a', plaster: p.wall, timber: p.wood, tile: this.snow ? '#e6e8e1' : p.roof, stone: '#a2a297', paving: this.snow ? '#d9ded9' : '#b9b09a', leaf: this.snow ? '#a5b8a5' : this.a.season === 'autumn' ? '#b0803e' : p.leaf, flower: this.a.season === 'spring' ? '#e5b2bc' : p.flower, glow: '#e6ac56', iron: '#3b514a', candidate: '#d6b96b' };
+    if(key==='brickWalk'||key==='greyWalk')colors[key]=this.snow?'#e8e8e8':key==='brickWalk'?'#c68969':'#b1b2b1';
+    const ceramic=key.startsWith('panTile:');
+    const ground=key==='oldRoad'||key==='oldEarth';
+    if(ceramic)colors[key]=this.snow?'#f5f5f5':key.slice(8);
     const mat = new THREE.MeshStandardMaterial({ color: colors[key] || (key.startsWith('foliage:') ? key.slice(8) : key.startsWith('cloth:') ? key.slice(6) : key.startsWith('wall:') ? key.slice(5) : key.startsWith('tile:') ? (this.snow?'#e6e8e1':key.slice(5)) : key), roughness: this.a.weather === 'rain' ? 0.5 : 0.87 });
-    const textureKey=key.startsWith('wall:') ? 'plaster' : key.startsWith('tile:') ? 'tile' : SURFACES.get(key)||key;
-    if (['plaster','timber','tile','stone','paving'].includes(textureKey)) {
-      if (!this.textures.has(textureKey)) {
-        const maps=surfaceTexture(textureKey);this.textures.set(textureKey,maps);
-      }
+    if(key==='joinery') {
+      if(!this.textures.has(key))this.textures.set(key,joineryAtlas());
+      const maps=this.textures.get(key);
+      mat.map=maps.color;mat.emissiveMap=maps.emission;
+      mat.emissive.set('#ffd59e');mat.roughness=.85;
+    }
+    const textureKey=key==='brickWalk'||key==='greyWalk'?'paving':ceramic?'panTile':key.startsWith('wall:') ? 'plaster' : key.startsWith('tile:') ? 'tile' : SURFACES.get(key)||key;
+    if (ceramic||ground||['plaster','timber','tile','stone','paving'].includes(textureKey)) {
+      if (!this.textures.has(textureKey))this.textures.set(textureKey,ceramic||ground?townMaps(textureKey):surfaceTexture(textureKey));
       const maps=this.textures.get(textureKey);
-      mat.map=maps.color;mat.bumpMap=maps.height;mat.roughnessMap=maps.roughness;
-      mat.bumpScale=textureKey==='stone'?.018:textureKey==='paving'?.022:.012;
+      mat.map=maps.color;mat.bumpMap=maps.relief||maps.height;mat.roughnessMap=maps.relief||maps.roughness;
+      mat.bumpScale=ceramic?.013:ground?.006:textureKey==='stone'?.018:textureKey==='paving'?.014:.012;
       mat.roughness=this.a.weather==='rain'?.57:1;
-      if(textureKey==='stone' || textureKey==='paving' || textureKey==='plaster') {
+      if(ground || textureKey==='stone' || textureKey==='paving' || textureKey==='plaster') {
         // World-space colour/roughness remove the miniature brick pattern stretched on every stone.
         mat.onBeforeCompile=shader=>{
           shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vStonePosition; varying vec3 vStoneNormal;');
@@ -454,11 +469,18 @@ export class GptScene extends CityScene {
             vStoneNormal=normalize(mat3(modelMatrix)*stoneNormal);
           `);
           shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vStonePosition; varying vec3 vStoneNormal;');
-          const uv='(abs(vStoneNormal.y)>.5?vStonePosition.xz:abs(vStoneNormal.x)>.5?vStonePosition.zy:vStonePosition.xy)*.5';
+          const scale=ground?(key==='oldRoad'?'.36':'.14'):textureKey==='paving'&&this.model.city.geoPlan?'1.28':'.5';
+          const uv='(abs(vStoneNormal.y)>.5?vStonePosition.xz:abs(vStoneNormal.x)>.5?vStonePosition.zy:vStonePosition.xy)*'+scale;
           shader.fragmentShader=shader.fragmentShader
             .replace('#include <map_fragment>',THREE.ShaderChunk.map_fragment.replaceAll('vMapUv',uv))
             .replace('#include <roughnessmap_fragment>',THREE.ShaderChunk.roughnessmap_fragment.replaceAll('vRoughnessMapUv',uv))
             .replace('#include <bumpmap_pars_fragment>',THREE.ShaderChunk.bumpmap_pars_fragment.replaceAll('vBumpMapUv',uv));
+          if(ground) {
+            shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+              float mottling=texture2D(map,vStonePosition.zx*.042).r;
+              diffuseColor.rgb*=.8+.37*mottling;
+            `);
+          }
           if(textureKey==='plaster') {
             shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
               float plasterNoise(vec2 p) {
@@ -472,12 +494,14 @@ export class GptScene extends CityScene {
               float plasterWear=plasterNoise(wallUv*2.7);
               float damp=exp(-max(0.,vStonePosition.y-.18)*3.5);
               float streak=plasterNoise(vec2(wallUv.x*9.,wallUv.y*.65));
-              float weather=damp*(.14+streak*.23)+smoothstep(.62,.86,plasterWear)*.12;
-              diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.57,.62,.52),weather);
+              float weather=damp*(.37+streak*.67)+smoothstep(.62,.86,plasterWear)*.19;
+              diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.26,.36,.32),min(.92,weather));
+              float flake=smoothstep(.78,.94,.5*plasterWear+.32*streak+.18*plasterNoise(wallUv*53.));
+              diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.23,.18),flake*.58);
             `);
           }
         };
-        mat.customProgramCacheKey=()=> `gpt-world-${textureKey}-v3`;
+        mat.customProgramCacheKey=()=> `gpt-world-${textureKey}-${this.model.city.geoPlan?1:0}-v4`;
       } else if(textureKey==='timber') {
         mat.onBeforeCompile=shader=>{
           shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vWoodOffset;');
@@ -796,7 +820,7 @@ export class GptScene extends CityScene {
   }
 
   buildMappedLandscape() {
-    this.part('box','#788467',[48,-.18,0],[460,.25,280]);
+    this.part('box','oldEarth',[48,-.18,0],[460,.25,280]);
     const {west,approach,east,south,outline}=SHORE;
     this.createRiver(new THREE.ShapeGeometry(new THREE.Shape(outline.map(p=>new THREE.Vector2(p.x,-p.z)))),0);
     this.buildMappedStreets();
@@ -837,7 +861,8 @@ export class GptScene extends CityScene {
       riverLots.push({c:{x:(minX+maxX)/2,z:(minZ+maxZ)/2},w:maxX-minX,d:maxZ-minZ});
     }
     drawRiverside(this,riverLots,fittings);
-    // Only nearby street frontages receive detail. All context keeps material-only batching.
+    // Retain surveyed quay and priority street hints. All other houses orient to
+    // the nearest mapped street and use the same joinery and ceramic materials.
     const corridors=['Trần Phú','Nguyễn Thái Học','Bạch Đằng'];
     const frontages=new Map();
     for(const name of corridors) {
@@ -872,6 +897,7 @@ export class GptScene extends CityScene {
     const polygonLots=[...protectedLots,...context.filter(b=>b.survey).map(b=>({c:b,w:b.renderWidth+.5,d:b.depth+.7}))];
     this.polygonSceneCache??=new Map();this.polygonCacheKey=JSON.stringify(polygonLots);
     const cached=this.polygonSceneCache.get(this.polygonCacheKey);
+    this.townTies=[];
     if(cached)this.mapFootprints=cached.footprints;
     for(const b of context) {
       if(b.outline&&!b.survey){if(!cached)this.buildMappedPolygonHouse(b,frontages.get(b.id),polygonLots);continue;}
@@ -891,8 +917,10 @@ export class GptScene extends CityScene {
     const polygons=availableFootprint(b,lots,neighbours);
     if(footprintArea(polygons)<.10)return;
     for(const key of keys){if(!this.polygonCells.has(key))this.polygonCells.set(key,[]);this.polygonCells.get(key).push(polygons);}
-    const wall=['wall:#bda66d','wall:#cab377','wall:#d2ba81','wall:#c5bfaa','wall:#d2b992'][b.id%5];
-    const roof=['tile:#535c51','tile:#6a6554','tile:#665c4d'][b.id%3];
+    const lime=['#da9d43','#efb54c','#f8c356','#e9d5aa','#dfae68','#e5af4a','#d1c5a7','#eec77e'];
+    const clay=['#94624d','#86604a','#7d6456','#666052','#ae6d4d','#78685a','#5a5248'];
+    const wall='wall:'+lime[Math.floor(hash01('lime:'+b.id)*lime.length)];
+    const roof='panTile:'+clay[Math.floor(hash01('kiln:'+b.id)*clay.length)];
     const height=b.levels ? .18+b.levels*.62 : .86+hash01(`map-house:${b.id}`)*.54;
     let frontage=frontages;
     if(!frontage?.length) {
@@ -904,7 +932,7 @@ export class GptScene extends CityScene {
       }
       frontage=[nearest];
     }
-    const geometries=polygonHouse(b,polygons,{wall,roof,height,frontages:frontage,detailed:!!frontages?.some(s=>s.gap<.75)});
+    const geometries=polygonHouse(b,polygons,{wall,roof,height,frontages:frontage,ties:this.townTies,detailed:!!frontages?.some(s=>s.gap<.75)});
     for(const [material,parts] of geometries) {
       if(!this.mapPolygonBatches.has(material))this.mapPolygonBatches.set(material,[]);
       this.mapPolygonBatches.get(material).push(...parts);
@@ -916,12 +944,8 @@ export class GptScene extends CityScene {
     if(!this.model.city.geoPlan||!this.polygonSceneCache)return;
     let cached=this.polygonSceneCache.get(this.polygonCacheKey);
     if(!cached) {
-      const meshes=[];
-      for(const [material,parts] of this.mapPolygonBatches) {
-        const geometry=mergeGeometries(parts,false);for(const part of parts)part.dispose();
-        if(geometry)meshes.push({material,geometry});
-      }
-      cached={meshes,footprints:this.mapFootprints};
+      const meshes=townBlocks(this.mapPolygonBatches);
+      cached={meshes,footprints:this.mapFootprints,strings:lanternStrings(this.townTies)};
     }
     // Two layout variants cover ordinary preview/progress switching without an unbounded cache.
     this.polygonSceneCache.delete(this.polygonCacheKey);this.polygonSceneCache.set(this.polygonCacheKey,cached);
@@ -931,6 +955,17 @@ export class GptScene extends CityScene {
       mesh.castShadow=true;mesh.receiveShadow=true;this.world.add(mesh);this.disposables.push(geometry);
     }
     this.mapPolygonBatches.clear();
+    if(typeof document!=='undefined') {
+      cached.shade??=streetShade(this.mapFootprints);
+      this.disposables.push(cached.shade);
+      for(const key of ['oldEarth','oldRoad','paving','brickWalk','greyWalk']) {
+        const mat=this.artMaterials.get(key);
+        if(mat)shadeGround(mat,cached.shade);
+      }
+    }
+    hangLanterns(this,cached.strings);
+    drawOldTownLandscape(this);
+    drawOldTownStreet(this);
   }
 
   buildMappedStreets() {
@@ -938,13 +973,18 @@ export class GptScene extends CityScene {
     for(const road of MAP_ROADS) {
       if(AN_HOI.ids.includes(road.id))continue; // The raised deck owns these spans only.
       const profile=mappedStreetProfile(road),{width,sidewalk,halfWidth,raised}=profile;
-      const bridge=road.name==='Cầu An Hội',surface=road.surface==='wood'?'timber':road.surface==='paving_stones'?'#958d79':'#777d76';
+      const bridge=road.name==='Cầu An Hội',surface=road.surface==='wood'?'timber':road.surface==='paving_stones'?'paving':'oldRoad';
       for(let i=1;i<road.points.length;i++) {
         const a=road.points[i-1],b=road.points[i],dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
         if(length<.02)continue;
         const yaw=Math.atan2(dx,dz),nx=dz/length,nz=-dx/length,mx=(a.x+b.x)/2,mz=(a.z+b.z)/2;
+        const west=road.name==='Nguyễn Thị Minh Khai',north=road.name==='Phan Châu Trinh';
+        const paving=west?'brickWalk':road.name==='Lê Lợi'?'greyWalk':'paving';
         this.part('mapBlock','paving',[mx,.035,mz],[halfWidth*2,.09,length+.03],[0,yaw,0]);
         this.part('mapBlock',surface,[mx,.086,mz],[width,.018,length+.035],[0,yaw,0]);
+        if(north)for(let t=.85;t<length-.42;t+=2.3) {
+          this.part('mapBlock','#c8ac64',[a.x+dx*t/length,.096,a.z+dz*t/length],[.022,.002,.48],[0,yaw,0]);
+        }
         for(const side of [-1,1]) {
           const slabs=Math.max(1,Math.ceil(length/.65));
           for(let j=0;j<slabs;j++) {
@@ -958,7 +998,7 @@ export class GptScene extends CityScene {
               return Math.hypot(x-other.a.x-other.dx*u,z-other.a.z-other.dz*u)<other.halfWidth+.12;
             });
             const lifted=raised&&!crossing;
-            this.part('mapBlock','paving',[x+nx*side*sidewalk/2,lifted?.115:.086,z+nz*side*sidewalk/2],[sidewalk,lifted?.035:.018,length/slabs+.008],[0,yaw,0]);
+            this.part('mapBlock',paving,[x+nx*side*sidewalk/2,lifted?.115:.086,z+nz*side*sidewalk/2],[sidewalk,lifted?.035:.018,length/slabs+.008],[0,yaw,0]);
             if(!crossing&&!bridge)this.part('mapBlock',raised?'stone':'#958d79',[x,raised?.113:.093,z],[.045,raised?.055:.012,length/slabs-.035],[0,yaw,0]);
           }
         }
@@ -1180,6 +1220,13 @@ export class GptScene extends CityScene {
     // Both shells keep a few shaded interior shelves; no extra residents, lamps or product brands.
     for(let j=0;j<3;j++)put('timber',w*.35,.29+j*.19,face-.32,w*.18,.025,.16);
     put('glow',0,.84,face-.25,w*.30,.018,.025);
+  }
+
+  viewTown(frame,ms=900) {
+    if(!this.model.city.geoPlan)return;
+    if(!ms)this.fly=null;
+    this.flyTo(frame,ms);
+    this.renderDirty=true;
   }
 
   viewRiverside(id,ms=900) {
@@ -1428,15 +1475,17 @@ export class GptScene extends CityScene {
         float crosswave=sin(p.x*8.2+p.y*14.6+swell+uTime*1.33);
         float crest=sin(p.y*42.+p.x*4.6+crosswave*1.34+swell*2.6-uTime*1.66);
         float wave=.55*swell+.33*crosswave+.26*crest;
-        vec2 shear=vec2(.0022*(crosswave+swell),.009*wave+.002*crest);
+        float ripple=sin(crest*2.1+p.x*23.-p.y*48.+uTime*.9);
+        vec2 shear=vec2(.0027*(crosswave+swell),.011*wave+.002*crest+.0017*ripple);
         vec2 uv=vUv.xy/vUv.w+shear*(1.+fresnel*.45);
         vec3 reflection=texture2D(tDiffuse,uv).rgb;
         // Break bright reflections into short vertical fragments at the crests.
         vec3 streak=texture2D(tDiffuse,uv+vec2(.001*crosswave,.018*crest)).rgb;
         float highlight=smoothstep(.14,.95,max(streak.r,max(streak.g,streak.b)));
         reflection=mix(reflection,streak,.13+.22*highlight);
-        float scatter=.39-.19*fresnel+.036*wave;
-        vec4 base=vec4(mix(reflection,uWater,scatter),1.);
+        float scatter=.63-.43*fresnel+.033*wave;
+        vec3 sediment=uWater*mix(.75,1.24,.5+.5*sin(.91*p.x+.68*p.y+.28*swell));
+        vec4 base=vec4(mix(reflection,sediment,scatter),1.);
         float glint=smoothstep(.90,1.,crest)*smoothstep(.2,1.1,crosswave+.26*swell);
         base.rgb+=vec3(.95,.87,.64)*glint*(.012+.025*fresnel+.10*highlight);
       `;
@@ -2270,8 +2319,17 @@ export class GptScene extends CityScene {
     this.sun.shadow.normalBias=.018;
     this.renderer.toneMappingExposure=THREE.MathUtils.lerp(1.08,1.18,dusk);
     const mapped=this.model.city.geoPlan;
-    const horizon=blend(mapped?'#c8dce3':'#dbd7c9',mapped?'#213452':'#344959').lerp(new THREE.Color('#87999f'),rain*.34);
-    if(mapped&&this.water)this.water.material.uniforms.uWater.value.copy(blend('#357974','#0c303e')).lerp(new THREE.Color('#53696b'),rain*.55);
+    if(mapped) {
+      this.shadowCell=null;
+      this.skyLightAxis=this.sun.position.clone().sub(this.sun.target.position).normalize();
+      this.hemi.color.copy(blend('#d6e4f7','#89a4d3'));
+      this.hemi.groundColor.copy(blend('#c0aa91','#625869'));
+      this.hemi.intensity=THREE.MathUtils.lerp(1.42,.91,dusk)+rain*.22;
+      this.sun.color.copy(blend('#ffdcaf','#adc6ee'));
+      this.sun.intensity=THREE.MathUtils.lerp(3.45,.67,dusk)*(1-rain*.79);
+    }
+    const horizon=blend(mapped?'#f9e4c7':'#dbd7c9',mapped?'#213452':'#344959').lerp(new THREE.Color('#87999f'),rain*.34);
+    if(mapped&&this.water)this.water.material.uniforms.uWater.value.copy(blend('#456e5e','#102839')).lerp(new THREE.Color('#53696b'),rain*.55);
     this.scene.background.copy(horizon);
     // Distance haze, not focus blur: nearby tiles stay crisp while far streets lose contrast.
     this.scene.fog=new THREE.FogExp2(horizon,(THREE.MathUtils.lerp(.006,.009,dusk)+rain*.006)*(this.model.city.futurePlan?.22:1));
@@ -2284,6 +2342,8 @@ export class GptScene extends CityScene {
     }
     const glow=this.artMaterials.get('glow');
     if(glow) {glow.emissive.set('#ffba63');glow.emissiveIntensity=THREE.MathUtils.lerp(.3,1.65,dusk);}
+    const joinery=this.artMaterials.get('joinery');
+    if(joinery)joinery.emissiveIntensity=THREE.MathUtils.lerp(.08,1.35,dusk);
     const silk=this.artMaterials.get('riverSilk');
     if(silk)silk.emissiveIntensity=THREE.MathUtils.lerp(.32,2.25,dusk);
     const red=this.artMaterials.get('lanternRed');
@@ -2294,16 +2354,20 @@ export class GptScene extends CityScene {
 
   buildSky() {
     const geo=new THREE.SphereGeometry(180,32,16);
+    const mapped=this.model.city.geoPlan;
     const mat=new THREE.ShaderMaterial({
       side:THREE.BackSide,depthWrite:false,
       uniforms:{
+        clouds:{value:mapped?this.textures.get('oldEarth')?.relief:null},
         top:{value:new THREE.Color('#8baecb')},bottom:{value:new THREE.Color('#dbd7c9')},
         sunDirection:{value:new THREE.Vector3(-.8,.57,.55).normalize()},sunWarmth:{value:1},
       },
       vertexShader:`varying vec3 vDirection;
-        void main(){vDirection=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        void main(){vDirection=position;
+          gl_Position=${mapped?'(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww':'projectionMatrix*modelViewMatrix*vec4(position,1.)'};
+        }`,
       fragmentShader:`uniform vec3 top;uniform vec3 bottom;uniform vec3 sunDirection;
-        uniform float sunWarmth;varying vec3 vDirection;
+        uniform float sunWarmth;uniform sampler2D clouds;varying vec3 vDirection;
         void main(){
           vec3 direction=normalize(vDirection);
           float height=smoothstep(-.08,.72,direction.y);
@@ -2311,6 +2375,13 @@ export class GptScene extends CityScene {
           float alignment=max(0.,dot(direction,sunDirection));
           float glow=pow(alignment,8.)*.18+pow(alignment,64.)*.12;
           sky+=vec3(1.,.58,.25)*glow*sunWarmth;
+          ${mapped?`
+          vec2 drift=direction.xz*vec2(.087,.054)/max(.06,direction.y+.04);
+          float fleck=texture2D(clouds,drift).r*.76+texture2D(clouds,drift*2.65+.45).r*.24;
+          float veil=smoothstep(.415,.495,fleck)*smoothstep(.025,.21,direction.y);
+          sky=mix(sky,bottom*(1.+.33*sunWarmth),veil*.58);
+          sky+=vec3(1.,.75,.44)*sunWarmth*(.42*pow(alignment,22.)+4.*smoothstep(.99968,.99985,alignment));
+          `:''}
           // Subtle screen-space dither keeps the broad sky gradient from banding.
           float grain=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
           gl_FragColor=vec4(sky+(grain-.5)/255.,1.);
@@ -2319,7 +2390,7 @@ export class GptScene extends CityScene {
         }`,
     });
     this.skyMaterial=mat;
-    const sky=new THREE.Mesh(geo,mat);sky.renderOrder=-100;this.world.add(sky);this.disposables.push(geo,mat);
+    const sky=new THREE.Mesh(geo,mat);sky.frustumCulled=!mapped;sky.renderOrder=mapped?200:-100;this.world.add(sky);this.disposables.push(geo,mat);
   }
 
   // Extend the existing dev scene handle with a reproducible, read-only orbit/zoom capture.
@@ -2357,7 +2428,43 @@ export class GptScene extends CityScene {
     this.benchmark=null;this.renderDirty=true;run.done(result);
   }
 
+  // Spend the existing shadow map on the visible quarter. Keep the light
+  // direction and texel grid stable within each cell while the camera moves.
+  focusTownShadow() {
+    if(!this.skyLightAxis)return;
+    const target=this.controls.target;
+    const distance=this.camera.position.distanceTo(target);
+    const radius=distance<6?12:distance<16?26:distance<40?56:132;
+    const grid=radius/3;
+    const x=Math.round(target.x/grid)*grid,z=Math.round(target.z/grid)*grid;
+    const previous=this.shadowCell;
+    if(previous&&x===previous.x&&z===previous.z&&radius===previous.radius)return;
+    this.shadowCell={radius,x,z};
+    const camera=this.sun.shadow.camera;
+    camera.left=camera.bottom=-radius;
+    camera.top=camera.right=radius;
+    camera.near=.2;camera.far=radius*6;
+    camera.updateProjectionMatrix();
+    this.sun.target.position.set(x,0,z);
+    this.sun.position.copy(this.sun.target.position).addScaledVector(this.skyLightAxis,radius*3);
+    this.sun.shadow.normalBias=Math.min(.026,radius*.00038);
+    this.sun.shadow.bias=-.00009;
+    this.renderer.shadowMap.needsUpdate=true;
+  }
+
   renderScene() {
+    if(this.model.city.geoPlan){
+      if(this.fly) {
+        // Travel above the roofs when moving between distant street cameras.
+        const span=this.fly.from.p.distanceTo(this.fly.to.p);
+        if(span>4) {
+          const step=this.camera.position.distanceTo(this.fly.from.p)/span;
+          this.camera.position.y+=Math.sin(Math.PI*Math.min(1,step))*Math.min(8,span*.29);
+          this.camera.lookAt(this.controls.target);
+        }
+      }
+      this.focusTownShadow();
+    }
     this.camera.updateMatrixWorld();
     this.updateDetail();
     this.lastRenderedView ??= new THREE.Matrix4();

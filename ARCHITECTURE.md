@@ -1489,3 +1489,13 @@ The south-bank facades use the Nguyen Phuc Chu axis only. They stay outside the 
 outline inventory. A street and protected-lot clearance check filters their rotated envelopes
 at rebuild. Local indexed meshes and normalized vertex colours share the two river materials.
 Mapped water samples the existing reflection with two displaced UVs in a single surface pass.
+
+### Mapped old town presentation (2026-12-30)
+The clipped outline builder emits recessed bays on fully contained strips and records
+available mounting points for the lanterns. The scene merges large material streams in
+neighbourhoods. Unit normals are packed while source-space positions retain Float32 precision.
+The two-layout cache also holds suspended lighting and the shade map of the final outlines.
+World-mapped surfaces use their own projected coordinates. Ceramic tiles use roof-local axes.
+After fitting the other kits, place trees and reserve their crowns before adding street props.
+Street frames use distances along existing map ways. No view, material or decoration writes
+to plans, focus history or site inventory.

@@ -436,3 +436,33 @@ Way 160628079 orients the illustrative southern frontage. Two of the 43 prospect
 are omitted at the western return where the map has outlines. The remaining units are
 inferred house types, not identified business locations or surveyed addresses. No model
 positions, building outlines or land entitlements have been inserted in the source map.
+
+## Inland old town reference pass — 2026-12-30
+
+The camera stops use offsets along existing map ways. For comparison, Google Maps displayed
+the following nearby panoramas. The camera positions below are those displayed by Maps.
+The photographs show different years and seasons. They inform the scene without being copied
+into textures or geometry. Each image supports a local observation, not an entire street survey.
+
+| Street and source | Displayed latitude, longitude | Visible cues used |
+| --- | --- | --- |
+| [Tran Phu, 3D Solution, July 2019](https://www.google.com/maps/@?api=1&map_action=pano&pano=CIHM0ogKEICAgIDqxd3wsgE&heading=78) | 15.877162, 108.328102 | Pale lanterns crossing the road, open bays, dark lintels and parked bicycles |
+| [15 Nguyen Thi Minh Khai, Google, December 2021](https://www.google.com/maps/@?api=1&map_action=pano&pano=i5eb6Jhvmzqa212J8PNWiw&heading=98) | 15.8771686, 108.3254633 | Lower tiled eaves, clay paving, damp thresholds and broadleaf trees |
+| [59 Nguyen Thai Hoc, Google, April 2026](https://www.google.com/maps/@?api=1&map_action=pano&pano=vpvKFCiGGPoH2xiAimwn-A&heading=78) | 15.8765226, 108.3290161 | Red lantern strands, yellow eave lamps, fabric stalls and hanging flowers |
+| [29 Le Loi, Google, December 2021](https://www.google.com/maps/@?api=1&map_action=pano&pano=yxggRASQE9ySEi_kfb6qDA&heading=166) | 15.877714, 108.3286449 | Light grey paving, occasional trees and broad timber doors |
+| [86 Phan Chau Trinh, Google, February 2020](https://www.google.com/maps/@?api=1&map_action=pano&pano=Bt12zk_9AyI5oidbhQvTJg&heading=257) | 15.8784951, 108.325516 | Paired tree rows with whitewashed trunks and a broken yellow road marking |
+| [Chau Thuong Van vicinity, Vu Nam Ninh, June 2022](https://www.google.com/maps/@?api=1&map_action=pano&pano=CIHM0ogKEICAgICO3bH1CA&heading=167) | 15.8769411, 108.3264903 | Balcony flowers, bicycles and red lanterns. Junction alignment uncertain |
+
+The Hoang Van Thu lookup returned an interior and was excluded. The exterior, especially
+at unsampled positions, is inferred. The model still covers the mapped old-town scene.
+Thanh Ha, Kim Bong, Cam Thanh and other outlying areas are outside this survey.
+
+- [Conservation centre, town houses](https://hoianheritage.danang.gov.vn/vi/di-san-van-hoa/Nha-pho/nha-pho-261.html)
+  and [Quang Nam, architectural forms](https://www.visitquangnam.com/experiences/culture/hoi-an-architecture/)
+  inform the side boards, centre passages, shorter upper storeys, shutters and tiled roofs.
+- [Tran Phu from above](https://hoiancreativecity.com/vi/duong-tran-phu-hoi-an-vao-top-con-duong-dep-nhat-the-gioi)
+  and [Vietnam Pictorial](https://vietnam.vnanet.vn/vietnamese/print/pho-co-hoi-an-tu-goc-nhin-tren-cao-456233.html)
+  inform contrasting fired and weathered roof runs, pockets of vegetation and the distant skyline.
+- [Dan Tri street photographs](https://dantri.com.vn/du-lich/can-canh-con-duong-o-hoi-an-lot-top-dep-nhat-the-gioi-20240601110516529.htm)
+  and [Tuoi Tre flower photographs](https://tuoitre.vn/hoa-giay-nhuom-sac-pho-co-hoi-an-du-khach-me-man-check-in-20260405004659174.htm)
+  inform the proportions of hanging plants and shop displays. Their locations are illustrative.

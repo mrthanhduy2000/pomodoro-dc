@@ -1,3 +1,8 @@
+## 2026-12-30 — Direct city views
+
+The GPT edition now opens the city preview and its mapped street cameras from links.
+Unknown road IDs fall back to the roof view. Normal visits still open Focus.
+
 ## 2026-12-30 — Pedestrian and side-wall details
 
 Vary walking poses at rest. Thin flower curtains, broaden the street canopy and add

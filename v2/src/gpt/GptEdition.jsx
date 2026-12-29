@@ -98,8 +98,11 @@ function CityWorkspace({ app, appearance, sample, onSampleChange }) {
   const [previewPercent, setPreviewPercent] = useState(35);
   useEffect(()=>{
     if(appearance.place!=='hoian'||!scene?.model?.city.geoPlan)return;
-    if(scene.model.city.presentationSample)scene.viewTown(TOWN_VIEWS[0],0);
-    else scene.viewDistrict(DISTRICTS[0],0);
+    if(scene.model.city.presentationSample){
+      const street = new URLSearchParams(window.location.search).get('street');
+      const frame = TOWN_VIEWS.find(stop => String(stop.id) === street);
+      scene.viewTown(frame ?? TOWN_VIEWS[0], 0);
+    } else scene.viewDistrict(DISTRICTS[0],0);
   },[scene,appearance.place]);
   const [renderedPreview, setRenderedPreview] = useState(35);
   useEffect(()=>{
@@ -214,7 +217,9 @@ function FocusCompanion({app,onCity}) {
 }
 
 export default function GptEdition({ app, sync }) {
-  const [tab, setTab] = useState('focus');
+  const [tab, setTab] = useState(() =>
+    new URLSearchParams(window.location.search).get('view') === 'city' ? 'city' : 'focus'
+  );
   const [appearance, setAppearance] = useState(readAppearance);
   const [sample, setSample] = useState(true);
   const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);

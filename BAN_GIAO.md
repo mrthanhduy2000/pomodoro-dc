@@ -1,3 +1,7 @@
+> **2026-12-30 City review links** — Open /v2/?edition=gpt&view=city to inspect
+> the roofs or append &street=35952560 to start on Tran Phu in the Hoi An preview.
+> Saved appearance and the earned city remain independent of these camera links.
+
 > **2026-12-30 Static street review** — Offset individual walking cycles even with
 > motion disabled. Keep eave planting broken into clusters to preserve shop visibility.
 > End walls on the southern illustrative street have shuttered side windows and a

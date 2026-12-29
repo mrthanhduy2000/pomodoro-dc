@@ -40,9 +40,9 @@ function sheet(kind) {
       rough=.78+grain*.15-cap*.12+moss*.24;
     } else {
       const street=kind==='oldRoad';
-      const stone=(pore-.5)*(street?.16:.095)+(grain-.5)*.09;
+      const stone=(pore-.5)*(street?.12:.095)+(grain-.5)*.065;
       const moss=Math.max(0,patina-.5);
-      const value=(street?.76:.78)+(patina-.5)*(street?.4:.58)+stone;
+      const value=(street?.81:.78)+(patina-.5)*(street?.18:.49)+stone;
       // Distinct from the dressed pavement. The larger stains also break up
       // the continuous clearings beyond the last mapped courtyards.
       red=value-moss*(street?.22:1.06);
@@ -75,7 +75,7 @@ export function townMaps(kind) {
 
 // Rasterise clipped outlines once per layout. Two penumbrae give the feet of
 // the walls weight even when the sun is behind the camera. Preserve holes.
-export function streetShade(footprints) {
+export function streetShade(footprints,ties) {
   const make=()=>{
     const canvas=document.createElement('canvas');
     canvas.width=2048;canvas.height=1024;
@@ -95,31 +95,44 @@ export function streetShade(footprints) {
     }
     mask.fill('evenodd');
   }
-  blur.fillStyle='white';blur.fillRect(0,0,2048,1024);
+  blur.fillStyle='#ff0000';blur.fillRect(0,0,2048,1024);
   for(const [width,weight] of [[4,.42],[1,.45]]){
     blur.filter=`blur(${width}px)`;blur.globalAlpha=weight;
     blur.drawImage(mask.canvas,0,0);
+  }
+  // Red holds occlusion. Bake warm neighbourhood spill into the free green
+  // channel. It fades with the same sky clock as the lanterns, no point lights.
+  blur.filter='none';blur.globalAlpha=1;blur.globalCompositeOperation='lighter';
+  const halo=blur.createRadialGradient(0,0,0,0,0,10);
+  halo.addColorStop(0,'#00ff00');halo.addColorStop(.34,'#006f00');halo.addColorStop(1,'#000000');
+  for(const {x,z,nx,nz,lamps} of ties){
+    blur.save();blur.translate((x+nx*.26)*10+540,(z+nz*.26)*10+480);
+    blur.fillStyle=halo;blur.globalAlpha=lamps?.88:.35;blur.fillRect(-10,-10,20,20);blur.restore();
   }
   const map=new THREE.CanvasTexture(blur.canvas);
   map.flipY=false;
   return map;
 }
 
-export function shadeGround(mat,shade) {
+export function shadeGround(mat,shade,night,wall) {
   const prepare=mat.onBeforeCompile;
   const tag=mat.customProgramCacheKey();
   mat.onBeforeCompile=shader=>{
     prepare.call(mat,shader);
-    shader.uniforms.streetContact={value:shade};
+    shader.uniforms.streetContact={value:shade};shader.uniforms.lampAmount=night;
     shader.fragmentShader=shader.fragmentShader
-      .replace('#include <common>','#include <common>\nuniform sampler2D streetContact;')
+      .replace('#include <common>','#include <common>\nuniform sampler2D streetContact;uniform float lampAmount;')
       .replace('#include <color_fragment>',`#include <color_fragment>
         vec2 contactUV=(vStonePosition.xz*10.+vec2(540.,480.))/vec2(2048.,1024.);
-        float contact=texture2D(streetContact,contactUV).r;
-        diffuseColor.rgb*=mix(1.,contact,1.-smoothstep(.14,.37,vStonePosition.y));
+        vec2 contact=texture2D(streetContact,contactUV).rg;
+        diffuseColor.rgb*=mix(1.,contact.r,1.-smoothstep(.14,.37,vStonePosition.y));
+      `)
+      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+        float illumination=${wall?'1.-smoothstep(.05,.67,abs(vStonePosition.y-.56))':'1.-smoothstep(.14,.29,vStonePosition.y)'};
+        totalEmissiveRadiance+=vec3(.27,.105,.034)*illumination*lampAmount*contact.g*(.23+diffuseColor.rgb);
       `);
   };
-  mat.customProgramCacheKey=()=>tag+'-contacts';
+  mat.customProgramCacheKey=()=>tag+'-contacts-'+Number(wall);
 }
 
 // Preserve the full Float32 map positions. Pack unit normals and discard UVs

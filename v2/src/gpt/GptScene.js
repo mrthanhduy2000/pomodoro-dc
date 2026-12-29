@@ -16,6 +16,7 @@ import { drawHoiAnBuilding } from './hoian.js';
 import { MAP_ROADS, mapPoint, mapReference, MAP_STREET_SEGMENTS, mappedStreetProfile, streetEnvelopeFit } from '../engine/hoianMap.js';
 import { AN_HOI } from './anHoiBridge.js';
 import { SHORE, drawRiverside } from './riverside.js';
+import { TOWN_VIEWS } from './oldTownViews.js';
 import { hangLanterns, lanternStrings } from './oldTownLanterns.js';
 import { townMaps, streetShade, shadeGround, townBlocks } from './oldTownSurfaces.js';
 import { joineryAtlas } from './oldTownFacades.js';
@@ -479,6 +480,13 @@ export class GptScene extends CityScene {
             shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
               float mottling=texture2D(map,vStonePosition.zx*.042).r;
               diffuseColor.rgb*=.8+.37*mottling;
+              ${key==='oldEarth'?`
+                vec2 margin=abs(vStonePosition.xz-vec2(46.,-6.))-vec2(91.,28.);
+                float garden=smoothstep(-1.,9.,max(margin.x,margin.y)+15.*(mottling-.5));
+                vec2 field=vStonePosition.xz+vec2(vStonePosition.z*.27,-vStonePosition.x*.20);
+                float crop=texture2D(map,floor(field*.17)*.08).r;
+                diffuseColor.rgb*=mix(vec3(1.),vec3(.23+crop*.48,.52+crop*.53,.17+crop*.25),garden);
+              `:''}
             `);
           }
           if(textureKey==='plaster') {
@@ -496,8 +504,13 @@ export class GptScene extends CityScene {
               float streak=plasterNoise(vec2(wallUv.x*9.,wallUv.y*.65));
               float weather=damp*(.37+streak*.67)+smoothstep(.62,.86,plasterWear)*.19;
               diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.26,.36,.32),min(.92,weather));
-              float flake=smoothstep(.78,.94,.5*plasterWear+.32*streak+.18*plasterNoise(wallUv*53.));
-              diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.23,.18),flake*.58);
+              float grit=plasterNoise(wallUv*75.);
+              float abrasion=.25*plasterWear+.22*streak+.27*grit+.26*plasterNoise(wallUv*18.);
+              float flake=smoothstep(.692,.755,abrasion+.115*damp);
+              diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.23,.18),flake*.72);
+              diffuseColor.rgb*=.92+.14*grit+.075*(streak-.5);
+              float tide=1.-smoothstep(.145,.235,vStonePosition.y-.063*(abrasion*2.-1.));
+              diffuseColor.rgb*=mix(vec3(1.),vec3(.48,.60,.52),tide*.86);
             `);
           }
         };
@@ -739,7 +752,7 @@ export class GptScene extends CityScene {
   }
 
   viewDistrict(district,ms=1100) {
-    const radius=Math.max(12,district.span*.85);
+    const radius=Math.max(12,district.span*(district.id==='oldtown'?.64:.85));
     this.flyTo({target:{x:district.x,y:.6,z:district.z},position:{x:district.x+radius*.65,y:radius*.7,z:district.z+radius*.8}},ms);this.renderDirty=true;
   }
 
@@ -820,7 +833,7 @@ export class GptScene extends CityScene {
   }
 
   buildMappedLandscape() {
-    this.part('box','oldEarth',[48,-.18,0],[460,.25,280]);
+    this.part('box','oldEarth',[48,-.18,0],[1150,.25,1100]);
     const {west,approach,east,south,outline}=SHORE;
     this.createRiver(new THREE.ShapeGeometry(new THREE.Shape(outline.map(p=>new THREE.Vector2(p.x,-p.z)))),0);
     this.buildMappedStreets();
@@ -897,7 +910,7 @@ export class GptScene extends CityScene {
     const polygonLots=[...protectedLots,...context.filter(b=>b.survey).map(b=>({c:b,w:b.renderWidth+.5,d:b.depth+.7}))];
     this.polygonSceneCache??=new Map();this.polygonCacheKey=JSON.stringify(polygonLots);
     const cached=this.polygonSceneCache.get(this.polygonCacheKey);
-    this.townTies=[];
+    this.townTies=cached?.ties||[];
     if(cached)this.mapFootprints=cached.footprints;
     for(const b of context) {
       if(b.outline&&!b.survey){if(!cached)this.buildMappedPolygonHouse(b,frontages.get(b.id),polygonLots);continue;}
@@ -945,7 +958,7 @@ export class GptScene extends CityScene {
     let cached=this.polygonSceneCache.get(this.polygonCacheKey);
     if(!cached) {
       const meshes=townBlocks(this.mapPolygonBatches);
-      cached={meshes,footprints:this.mapFootprints,strings:lanternStrings(this.townTies)};
+      cached={meshes,footprints:this.mapFootprints,ties:this.townTies,strings:lanternStrings(this.townTies)};
     }
     // Two layout variants cover ordinary preview/progress switching without an unbounded cache.
     this.polygonSceneCache.delete(this.polygonCacheKey);this.polygonSceneCache.set(this.polygonCacheKey,cached);
@@ -956,11 +969,13 @@ export class GptScene extends CityScene {
     }
     this.mapPolygonBatches.clear();
     if(typeof document!=='undefined') {
-      cached.shade??=streetShade(this.mapFootprints);
+      cached.shade??=streetShade(this.mapFootprints,this.townTies);
       this.disposables.push(cached.shade);
-      for(const key of ['oldEarth','oldRoad','paving','brickWalk','greyWalk']) {
-        const mat=this.artMaterials.get(key);
-        if(mat)shadeGround(mat,cached.shade);
+      this.streetNight={value:0};
+      for(const [key,mat] of this.artMaterials) {
+        const wall=key.startsWith('wall:');
+        if(wall||['oldEarth','oldRoad','paving','brickWalk','greyWalk'].includes(key))
+          shadeGround(mat,cached.shade,this.streetNight,wall);
       }
     }
     hangLanterns(this,cached.strings);
@@ -980,7 +995,8 @@ export class GptScene extends CityScene {
         const yaw=Math.atan2(dx,dz),nx=dz/length,nz=-dx/length,mx=(a.x+b.x)/2,mz=(a.z+b.z)/2;
         const west=road.name==='Nguyễn Thị Minh Khai',north=road.name==='Phan Châu Trinh';
         const paving=west?'brickWalk':road.name==='Lê Lợi'?'greyWalk':'paving';
-        this.part('mapBlock','paving',[mx,.035,mz],[halfWidth*2,.09,length+.03],[0,yaw,0]);
+        // A continuous stone sub-base closes the drop behind the kerb.
+        this.part('mapBlock','paving',[mx,.003,mz],[halfWidth*2+.42,.15,length+.03],[0,yaw,0]);
         this.part('mapBlock',surface,[mx,.086,mz],[width,.018,length+.035],[0,yaw,0]);
         if(north)for(let t=.85;t<length-.42;t+=2.3) {
           this.part('mapBlock','#c8ac64',[a.x+dx*t/length,.096,a.z+dz*t/length],[.022,.002,.48],[0,yaw,0]);
@@ -999,7 +1015,7 @@ export class GptScene extends CityScene {
             });
             const lifted=raised&&!crossing;
             this.part('mapBlock',paving,[x+nx*side*sidewalk/2,lifted?.115:.086,z+nz*side*sidewalk/2],[sidewalk,lifted?.035:.018,length/slabs+.008],[0,yaw,0]);
-            if(!crossing&&!bridge)this.part('mapBlock',raised?'stone':'#958d79',[x,raised?.113:.093,z],[.045,raised?.055:.012,length/slabs-.035],[0,yaw,0]);
+            if(!crossing&&!bridge)this.part('mapBlock',raised?'stone':'#958d79',[x,raised?.113:.093,z],[.045,raised?.055:.012,length/slabs-.005],[0,yaw,0]);
           }
         }
       }
@@ -1325,6 +1341,57 @@ export class GptScene extends CityScene {
       else if(b.site)this.streetPerson(c.x,.015,c.z+Math.cos(b.site.yaw)*(b.site.depth/2+.45),`${b.planId}:visitor`,'walk',Math.PI/2,null,{axis:'x',length:1.2});
     }
     this.streetOwner=null;
+    if(this.model.city.geoPlan)this.buildTownWalks();
+  }
+
+  buildTownWalks() {
+    // Each route follows the lane on a mapped polyline. The two offsets leave
+    // the centre clear for walking cameras. No plot, session or resident data.
+    for(const stop of TOWN_VIEWS.slice(1)) {
+      const road=MAP_ROADS.find(r=>r.id===stop.id);
+      const {position,target}=stop;
+      const distances=[0];
+      for(let j=1;j<road.points.length;j++){
+        const a=road.points[j-1],b=road.points[j];
+        distances.push(distances[j-1]+Math.hypot(b.x-a.x,b.z-a.z));
+      }
+      const segment=MAP_STREET_SEGMENTS.find(s=>{
+        if(s.roadId!==stop.id)return false;
+        const t=((position.x-s.a.x)*s.dx+(position.z-s.a.z)*s.dz)/(s.length*s.length);
+        return t>=0&&t<=1&&Math.hypot(position.x-s.a.x-s.dx*t,position.z-s.a.z-s.dz*t)<.001;
+      });
+      if(!segment)continue;
+      const start=distances[road.points.indexOf(segment.a)]+Math.hypot(position.x-segment.a.x,position.z-segment.a.z);
+      const direction=Math.sign((target.x-position.x)*segment.dx+(target.z-position.z)*segment.dz);
+      const length=direction>0?distances.at(-1)-start:start;
+      const spot=(d,side)=>{
+        const t=start+d*direction;
+        const j=Math.max(1,distances.findIndex(v=>v>=t));
+        const a=road.points[j-1],b=road.points[j],len=distances[j]-distances[j-1];
+        const u=(b.x-a.x)/len,v=(b.z-a.z)/len;
+        return [a.x+u*(t-distances[j-1])-v*side,a.z+v*(t-distances[j-1])+u*side,.098];
+      };
+      const busy=[35952560,610681204,160628022,160628079].includes(road.id);
+      for(let i=0;i<(busy?9:4);i++){
+        const seed=stop.id+':passer:'+i;
+        const from=1.65+Math.floor(i/2)*(busy?3.15:4.4)+hash01(seed)*1.1;
+        const end=Math.min(length-.3,from+1.4+hash01('walk'+seed)*1.7);
+        if(end<=from+.5)continue;
+        const side=(i%2?1:-1)*(.17+hash01('lane'+seed)*.25);
+        const points=[spot(from,side)];
+        for(const t of distances.map(v=>(v-start)*direction).sort((a,b)=>a-b))
+          if(t>from+.03&&t<end-.03)points.push(spot(t,side));
+        points.push(spot(end,side));
+        if(hash01('return'+seed)<.5)points.reverse();
+        points[0][3]=hash01('wait'+seed)*2;
+        const [x,z,y]=points[0];
+        const heading=Math.atan2(points[1][0]-x,points[1][1]-z);
+        const actor=this.streetPerson(x,y,z,seed,'walk',heading);
+        actor.root.scale.multiplyScalar(.49+hash01('scale'+seed)*.07);
+        actor.journey=streetJourney([...points,...points.slice(1,-1).reverse()],.19+.075*hash01('pace'+seed));
+        actor.pedestrian=true;
+      }
+    }
   }
 
   buildLandscape() {
@@ -1800,7 +1867,7 @@ export class GptScene extends CityScene {
         else if(actor.onBridge)root.position.y=bridgeWalkHeight(trip.z);
         const delta=Math.atan2(Math.sin(trip.heading-root.rotation.y),Math.cos(trip.heading-root.rotation.y));
         root.rotation.y+=delta*Math.min(1,(time-(actor.lastJourneyTime??time))*6);
-        actor.lastJourneyTime=time;walking=trip.walking;gait=trip.distance*14;
+        actor.lastJourneyTime=time;walking=trip.walking;gait=trip.distance*(actor.pedestrian?26:14);
       }
       const stride=Math.sin(gait)*.42*walking;
       body.position.y=Math.abs(Math.cos(gait))*.012*walking+Math.sin(t*1.7)*.002;
@@ -2303,6 +2370,7 @@ export class GptScene extends CityScene {
     this.nightAmount = this.a.light === 'night' ? 1 : this.a.light === 'live' ? (this.mats.lamp.emissiveIntensity-.5)/3.2 : 0;
     this.nightAmount=THREE.MathUtils.clamp(this.nightAmount,0,1);
     const dusk=this.nightAmount;
+    if(this.streetNight)this.streetNight.value=dusk;
     const rain=this.a.weather==='rain'?1:0;
     const blend=(day,night)=>new THREE.Color(day).lerp(new THREE.Color(night),dusk);
     // Cool open-sky fill and warm direct sun keep shaded plaster/foliage out of sepia.
@@ -2328,7 +2396,7 @@ export class GptScene extends CityScene {
       this.sun.color.copy(blend('#ffdcaf','#adc6ee'));
       this.sun.intensity=THREE.MathUtils.lerp(3.45,.67,dusk)*(1-rain*.79);
     }
-    const horizon=blend(mapped?'#f9e4c7':'#dbd7c9',mapped?'#213452':'#344959').lerp(new THREE.Color('#87999f'),rain*.34);
+    const horizon=blend(mapped?'#d3dfdf':'#dbd7c9',mapped?'#213452':'#344959').lerp(new THREE.Color('#87999f'),rain*.34);
     if(mapped&&this.water)this.water.material.uniforms.uWater.value.copy(blend('#456e5e','#102839')).lerp(new THREE.Color('#53696b'),rain*.55);
     this.scene.background.copy(horizon);
     // Distance haze, not focus blur: nearby tiles stay crisp while far streets lose contrast.
@@ -2370,7 +2438,7 @@ export class GptScene extends CityScene {
         uniform float sunWarmth;uniform sampler2D clouds;varying vec3 vDirection;
         void main(){
           vec3 direction=normalize(vDirection);
-          float height=smoothstep(-.08,.72,direction.y);
+          float height=smoothstep(-.08,${mapped?'.49':'.72'},direction.y);
           vec3 sky=mix(bottom,top,height);
           float alignment=max(0.,dot(direction,sunDirection));
           float glow=pow(alignment,8.)*.18+pow(alignment,64.)*.12;
@@ -2379,7 +2447,7 @@ export class GptScene extends CityScene {
           vec2 drift=direction.xz*vec2(.087,.054)/max(.06,direction.y+.04);
           float fleck=texture2D(clouds,drift).r*.76+texture2D(clouds,drift*2.65+.45).r*.24;
           float veil=smoothstep(.415,.495,fleck)*smoothstep(.025,.21,direction.y);
-          sky=mix(sky,bottom*(1.+.33*sunWarmth),veil*.58);
+          sky=mix(sky,bottom*(1.+.24*sunWarmth),veil*.41);
           sky+=vec3(1.,.75,.44)*sunWarmth*(.42*pow(alignment,22.)+4.*smoothstep(.99968,.99985,alignment));
           `:''}
           // Subtle screen-space dither keeps the broad sky gradient from banding.

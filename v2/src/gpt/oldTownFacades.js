@@ -38,7 +38,47 @@ export function joineryAtlas() {
       rect(base,x+11,y+12,w-22,h-24);
     };
     rect(shade,0,0,256,256);rect(base,5,6,246,246);
-    if(tile<4) {
+    if(tile===1){
+      // Four painted boards share one slot. Product names only, no implied
+      // merchant, address or historic inscription.
+      const goods=['LỤA','GỐM','THỔ CẨM','TRÀ'];
+      for(let i=0;i<4;i++) {
+        const y=64*i;
+        rect('#271a13',0,y,256,64);
+        rect(['#68251d','#194941','#743b22','#34231e'][i],5,y+5,246,54);
+        for(let k=0;k<65;k++)rect(k%2?'#d4925230':'#1c080638',6+rand()*188,y+6+rand()*52,rand()*58,rand()*2);
+        for(const t of [9,54])rect('#dfb46a',12,y+t,232,1.5);
+        for(const x of [14,242]){
+          rect('#be8343',x-1,y+9,2,46);
+          for(const t of [16,48])circle(x,y+t,2.7,'#e3bd74');
+          for(const r of [7,4])circle(x===14?25:231,y+32,r,r===7?'#d29c50':'#582616');
+        }
+        for(const ctx of [paint,light]){
+          ctx.font='bold 36px Georgia, "Times New Roman", serif';
+          ctx.textAlign='center';
+          ctx.fillStyle=ctx===paint?'#190e08':'#000';
+          ctx.fillText(goods[i],129,y+46,178);
+          ctx.fillStyle=ctx===paint?'#ffe19a':'#9d5a22';
+          ctx.fillText(goods[i],128,y+44,178);
+        }
+      }
+    } else if(tile===12) {
+      // Lengths of dyed silk. Fine warp, broad folds and embroidered hems.
+      for(let i=0;i<4;i++){
+        const x=i*64;
+        rect(['#aa3a28','#227373','#ce8831','#723c54'][i],x,0,64,256,'#29180e');
+        for(let j=0;j<64;j++){
+          const f=Math.sin(j*.22)+.3*Math.sin(j*.46);
+          rect(f<0?'rgba(31,10,8,'+(-f*.44)+')':'rgba(255,227,184,'+(f*.35)+')',x+j,0,1,256,'#29180e');
+        }
+        for(const y of [13,19,219,223,243])rect('#e4b567',x,y,64,2);
+        for(let j=0;j<4;j++){
+          for(const y of [39,103,167,234]){
+            circle(x+8+j*16,y,5,'#d6a858');circle(x+8+j*16,y,3,shade);
+          }
+        }
+      }
+    } else if(tile<4) {
       // Detachable horizontal boards and double doors, with paired lintel eyes.
       if(tile===2) {
         for(let i=0;i<10;i++){
@@ -100,14 +140,14 @@ export function joineryAtlas() {
       for(const x of [68,189]){rect('#3d2a1d',x-1,0,2,28);circle(x,31,11,'#e59c4e','#ffcc82');}
     } else {
       // Glazed fanlights, ceramic lattice vents and shadowed panes.
-      const warm=[10,12,15].includes(tile);
+      const warm=tile===10||tile===15;
       const pane=tile===13?'#142628':warm?'#946747':'#3e3029';
       const grid=tile===13?'#6c9990':base;
       rect(pane,13,13,230,230,warm?'#ebbb83':'#251709');
       const count=tile===13?5:tile===15?2:3;
       for(let i=1;i<count;i++)rect(shade,10+236*i/count-4,10,9,236);
       for(let i=1;i<=count;i++)rect(grid,11,10+236*i/(count+1)-3,234,7);
-      if(tile===13||tile===12)for(let i=0;i<count;i++)for(let j=0;j<=count;j++) {
+      if(tile===13)for(let i=0;i<count;i++)for(let j=0;j<=count;j++) {
         const x=10+236*(i+.5)/count,y=10+236*(j+.5)/(count+1);
         circle(x,y,13,grid);circle(x,y,8,pane,warm?'#eca967':'#120c09');
       }
@@ -120,7 +160,7 @@ export function joineryAtlas() {
     }
     const shadow=paint.createLinearGradient(0,0,0,256);
     shadow.addColorStop(0,'#180e09a8');shadow.addColorStop(.36,'#210f070e');shadow.addColorStop(1,'#21150630');
-    paint.fillStyle=shadow;paint.fillRect(0,0,256,256);
+    if(tile!==1){paint.fillStyle=shadow;paint.fillRect(0,0,256,256);}
     for(const ctx of [paint,light])ctx.restore();
   }
   const texture=ctx=>{
@@ -143,6 +183,9 @@ export function streetBay({a,c,depth,h,wall,stream,seed,shop,near,quay,levels,ti
     const vertex=([u,y,z],s,t)=>{
       vertices.push(a[0]+dx*u+nx*z,y,a[1]+dz*u+nz*z);
       if(tile<0)uvs.push(u*width,y);
+      // The outer ring runs right to left when seen from the street.
+      else if(tile>=20)uvs.push((64*(tile-20)+3+58*s)/1024,(253-250*t)/1024);
+      else if(tile>=16)uvs.push((509-250*s)/1024,1-(64*(tile-16)+3+58*t)/1024);
       else uvs.push(col+.003+s*.244,row-.003-t*.244);
     };
     vertex(A,0,1);vertex(B,0,0);vertex(C,1,0);
@@ -169,11 +212,11 @@ export function streetBay({a,c,depth,h,wall,stream,seed,shop,near,quay,levels,ti
   if(!shop) {
     // Side and courtyard faces use smaller, irregularly spaced shutter pairs.
     // Always keep a light/dark break along the bottom of the plaster.
-    const low=h*.39,high=h*.76;
+    const low=upper?.29:h*.37,high=upper?.61:h*.76;
     face('stone',0,1,.065,plinth,.12);
     face(wall,0,1,plinth,low,.12);
     face(wall,0,1,high,top,.12);
-    const windows=Math.min(4,Math.max(1,Math.floor(width/.73)));
+    const windows=Math.min(7,Math.max(1,Math.round(width/.74)));
     const half=Math.min(.27/windows,.19/width);
     let last=0;
     for(let i=0;i<windows;i++){
@@ -184,6 +227,12 @@ export function streetBay({a,c,depth,h,wall,stream,seed,shop,near,quay,levels,ti
       panel(seed%4===1?13:shutter,x,z,low,high,.60);
       sill(limestone,x,z,low,.04,.60);
       face(limestone,x,z,low-.025,low,.04);
+      if(upper) {
+        const y=top-(top-high)*.77,t=top-.079;
+        panel((seed+i)%3===1?11:shutter,x,z,y,t,.075);
+        face(frame,x-.018/windows,z+.018/windows,t,t+.028,.04);
+        face(limestone,x-.018/windows,z+.018/windows,y-.03,y,.04);
+      }
       last=z;
     }
     face(wall,last,1,low,high,.12);
@@ -196,6 +245,12 @@ export function streetBay({a,c,depth,h,wall,stream,seed,shop,near,quay,levels,ti
   const bays=width<.57?1:width<.91?2:width<1.95?3:width<2.9?5:7;
   const door=bays===2?(seed&1):Math.floor(bays/2);
   const open=(seed>>>3)%5;
+  const trading=detail?open!==0:open>=3;
+  const goods=(seed>>>12)%4;
+  const signed=detail&&width>.65&&trading&&(seed>>>17)%3===0;
+  const signWidth=Math.min(width*.63,goods===2?.69:.51);
+  const signTop=head-(depth>.1?.062:.016);
+  const signBase=signTop-signWidth*.225;
   const post=Math.min(.025/width,.115/bays);
   const threshold=.10;
   reveal(0,1,.065,head,0,1,wall);
@@ -204,10 +259,11 @@ export function streetBay({a,c,depth,h,wall,stream,seed,shop,near,quay,levels,ti
   for(let j=0;j<bays;j++) {
     const x=j/bays,z=(j+1)/bays;
     const entry=j===door;
-    const shopWindow=!entry&&open>1;
-    const glass=arch?12:(seed+j)%3===0?10:11;
-    const closed=[3,0,0,3,1][seed%5];
-    const variant=entry?(open===4?8:open===3?9:closed):shopWindow?8+((seed+j)&1):2;
+    const shopWindow=!entry&&(trading||open>1);
+    const glass=arch?13:(seed+j)%3===0?10:11;
+    const closed=seed%2?0:3;
+    const display=8+(goods&1);
+    const variant=trading?display:entry?closed:shopWindow?8+((seed+j)&1):2;
     const bottom=shopWindow?threshold+(head-threshold)*.28:threshold;
     const high=head-(detail?.083:.052);
     panel(variant,x,z,bottom,high,1);
@@ -215,6 +271,36 @@ export function streetBay({a,c,depth,h,wall,stream,seed,shop,near,quay,levels,ti
       panel(2,x,z,threshold,bottom,.77);
       sill(wood,x,z,bottom,.24,1);
       face(frame,x,z,bottom-.021,bottom,.24);
+      if(detail&&trading) {
+        // Merchandise sits forward of the back wall, still inside the sill.
+        if(display===8) {
+          for(let k=0;k<3;k++){
+            const u=x+(.15+.24*k)/bays,v=u+.223/bays;
+            const y=bottom+.014+.025*((seed+k+j)%3);
+            const d=.35+.05*k;
+            quad('joinery',[u,y,d],[u+.02/bays,high,.71],[v,high,.71],[v-.016/bays,y+.009,d+.04],20+((seed+k+j)%4));
+          }
+        } else {
+          const y=bottom+(high-bottom)*.46;
+          face(wood,x,z,y-.018,y,.42);
+          sill(wood,x,z,y,.42,1);
+          for(const [u,v] of [[.15,.42],[.58,.85]]){
+            const l=x+u/bays,r=x+v/bays;
+            face(patina,l,r,bottom,bottom+.04,.46);
+            face(brass,l+.01/bays,r-.01/bays,bottom+.04,bottom+.049,.44);
+          }
+        }
+      }
+    } else if(entry&&detail&&trading) {
+      // Partly folded shop doors turn in from each jamb.
+      const margin=Math.min(.14/bays,post);
+      for(const [u,v,d,e] of [[x+margin,x+.21/bays,.33,.87],[z-.21/bays,z-margin,.87,.33]]) {
+        quad('joinery',[u,threshold,d],[u,high,d],[v,high,e],[v,threshold,e],shutter);
+      }
+      if(display===8&&width>.52){
+        const u=x+.17/bays,v=x+.35/bays;
+        quad('joinery',[u,threshold+.08,.16],[u,high,.51],[v,high,.51],[v,threshold+.12,.34],20+(seed%4));
+      }
     }
     panel(glass,x,z,high,head,.79);
     sill(frame,x,z,high,1,.79);
@@ -240,6 +326,16 @@ export function streetBay({a,c,depth,h,wall,stream,seed,shop,near,quay,levels,ti
   face(trim,0,1,head,head+.04,.025);
   face(brass,0,1,head+.012,head+.018,.002);
   if(detail){
+    if(signed) {
+      const r=signWidth/(2*width);
+      const l=.5-r,t=.5+r;
+      for(const u of [l+r*.27,t-r*.27])face(brass,u-.006,u+.006,signTop-.009,head,.019);
+      panel(16+goods,l,t,signBase,signTop,.009);
+      sill(wood,l,t,signTop,.009,.18);
+      sill(wood,l,t,signBase,.18,.009);
+      jamb(wood,l,signBase,signTop,.18,.009);
+      jamb(wood,t,signBase,signTop,.009,.18);
+    }
     const shade=seed%4===0?'#86503d':patina;
     if(depth>.1) {
       // Fold the pitched shop hood into the reveal. Its outer edge stays on

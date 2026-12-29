@@ -96,7 +96,7 @@ export function polygonHouse(b,polygons,{wall,roof,height,frontages=[],detailed=
     point:local([s.x,s.z]),reach:s.name==='Bạch Đằng'?Math.max(2.25,(s.reach||0)+.25):0,
   }));
   const cut=rect=>polygonOperation('intersection',shape,rect);
-  prism(shape,'paving',.015,.065);
+  prism(shape,'paving',-.062,.065);
   const court=d>w*1.35&&d>2.1;
   const ranges=court?[[maxZ-d*.31,maxZ,height],[minZ,minZ+d*.29,height*.82]]:[[minZ,maxZ,height]];
   if(court) {
@@ -117,7 +117,10 @@ export function polygonHouse(b,polygons,{wall,roof,height,frontages=[],detailed=
         prism(channel,roof,p=>roofY(p)+.002,p=>roofY(p)+.015,ridge);
       }
     }
-    prism(polygonOperation('intersection',area,rectangle(minX-.01,ridge-.022,maxX+.01,ridge+.022)),roof,h+rise,h+rise+.035,ridge);
+    const cap=polygonOperation('intersection',area,rectangle(minX-.01,ridge-.025,maxX+.01,ridge+.025));
+    const mortar=paintSeed<.49?'wall:#cabd9f':'stone';
+    prism(cap,mortar,h+rise-.018,h+rise+.023);
+    prism(cap,roof,h+rise+.023,h+rise+.038,ridge);
     // A convex, hole-free footprint can certify an inset by its four corners.
     // Notched or split lots always go through full polygon clipping.
     const boundary=area[0][0];
@@ -199,9 +202,9 @@ export function polygonHouse(b,polygons,{wall,roof,height,frontages=[],detailed=
           if(high0>low0){add(p,low0,u);add(p,high0,u);add(q,high1,v);}
           if(high1>low1){add(p,low0,u);add(q,high1,v);add(q,low1,v);}
         };
-        const rim0=Math.max(h,left-.052),rim1=Math.max(h,right-.052);
+        const rim0=Math.max(h,left-.068),rim1=Math.max(h,right-.068);
         fill(plaster,h,h,rim0,rim1);
-        fill('timber',rim0,rim1,Math.max(h,left-.026),Math.max(h,right-.026));
+        fill(mortar,rim0,rim1,Math.max(h,left-.026),Math.max(h,right-.026));
       }
     }
   }

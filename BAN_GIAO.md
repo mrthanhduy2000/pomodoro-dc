@@ -1,3 +1,10 @@
+> **2026-12-30 Street-height review** — Check the differences at eye level. The first
+> production pass exposed hollow slab edges, identical tree forks and too few street
+> activities. Retain the slab to ground level, varied planting, shop displays and
+> map-aligned walkers. Lamp spill shares the contact texture. Cache the eave ties too
+> so that switching a weather or preview setting cannot erase the hanging flowers.
+> Signs identify generic wares only. Do not infer a business or an address from them.
+
 > **2026-12-30 Old town streets** — The mapped preview now starts above Tran Phu.
 > Use the street picker to see all ten named streets from inside the walking corridor.
 > The guide links six additional panoramas near these camera stops. See

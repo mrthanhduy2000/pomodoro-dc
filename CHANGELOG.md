@@ -1,3 +1,9 @@
+## 2026-12-30 — Street-height follow-up
+
+Seat the paving on a continuous base, cap the gables and soften the road texture.
+Add varied tree crowns, hanging flowers, open shops and pedestrian routes. Tint
+walls and pavement with light from the existing lamps after dark.
+
 ## 2026-12-30 — Old town architecture and streets
 
 Rebuild the mapped context with recessed wooden bays, hinged shutters, galleries,

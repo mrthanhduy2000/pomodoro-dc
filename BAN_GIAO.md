@@ -1,3 +1,8 @@
+> **2026-12-30 Static street review** — Offset individual walking cycles even with
+> motion disabled. Keep eave planting broken into clusters to preserve shop visibility.
+> End walls on the southern illustrative street have shuttered side windows and a
+> continuous foundation. Existing live references and map extents remain unchanged.
+
 > **2026-12-30 Street-height review** — Check the differences at eye level. The first
 > production pass exposed hollow slab edges, identical tree forks and too few street
 > activities. Retain the slab to ground level, varied planting, shop displays and

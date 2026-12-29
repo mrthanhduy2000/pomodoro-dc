@@ -1369,27 +1369,40 @@ export class GptScene extends CityScene {
         const j=Math.max(1,distances.findIndex(v=>v>=t));
         const a=road.points[j-1],b=road.points[j],len=distances[j]-distances[j-1];
         const u=(b.x-a.x)/len,v=(b.z-a.z)/len;
-        return [a.x+u*(t-distances[j-1])-v*side,a.z+v*(t-distances[j-1])+u*side,.098];
+        return [a.x+u*(t-distances[j-1])-v*side,a.z+v*(t-distances[j-1])+u*side,.084];
       };
       const busy=[35952560,610681204,160628022,160628079].includes(road.id);
       for(let i=0;i<(busy?9:4);i++){
         const seed=stop.id+':passer:'+i;
-        const from=1.65+Math.floor(i/2)*(busy?3.15:4.4)+hash01(seed)*1.1;
-        const end=Math.min(length-.3,from+1.4+hash01('walk'+seed)*1.7);
+        // Put the varying part of the seed first. Adjacent numeric suffixes
+        // otherwise produce nearly identical FNV values and paired walkers.
+        const choice=key=>hash01(seed+':street-'+key);
+        const from=1.85+Math.floor(i/2)*(busy?3.15:4.4)+choice('start')*1.76;
+        const end=Math.min(length-.3,from+1.35+choice('walk')*1.42);
         if(end<=from+.5)continue;
-        const side=(i%2?1:-1)*(.17+hash01('lane'+seed)*.25);
+        const side=(i%2?1:-1)*(.09+choice('lane')*.34);
         const points=[spot(from,side)];
         for(const t of distances.map(v=>(v-start)*direction).sort((a,b)=>a-b))
           if(t>from+.03&&t<end-.03)points.push(spot(t,side));
         points.push(spot(end,side));
-        if(hash01('return'+seed)<.5)points.reverse();
-        points[0][3]=hash01('wait'+seed)*2;
+        if(choice('return')<.5)points.reverse();
+        points[0][3]=choice('wait')*1.6;
         const [x,z,y]=points[0];
         const heading=Math.atan2(points[1][0]-x,points[1][1]-z);
         const actor=this.streetPerson(x,y,z,seed,'walk',heading);
-        actor.root.scale.multiplyScalar(.49+hash01('scale'+seed)*.07);
-        actor.journey=streetJourney([...points,...points.slice(1,-1).reverse()],.19+.075*hash01('pace'+seed));
+        actor.root.scale.multiplyScalar(.45+choice('scale')*.096);
+        actor.journey=streetJourney([...points,...points.slice(1,-1).reverse()],.19+.075*choice('pace'));
         actor.pedestrian=true;
+        const first=actor.journey.segments[0];
+        actor.phase=first.pause+first.travel*(.15+choice('stride')*.7);
+        actor.glance=(choice('glance')-.5)*.88;
+        actor.bag=choice('strap')<.36;
+        if(actor.bag) {
+          const leather=choice('hide')<.5?'#875d48':'#493e34';
+          this.figurePart(actor,actor.body,'box',leather,[.052,.303,-.062],[.099,.108,.047],[0,-.3,-.1]);
+          this.figurePart(actor,actor.body,'box','#b5b09c',[.052,.316,-.086],[.024,.019,.009],[0,-.3,0]);
+          for(const side of [-1,1])this.figurePart(actor,actor.body,'box',leather,[.008,.442,side*.067],[.015,.25,.011],[0,0,.43]);
+        }
       }
     }
   }
@@ -1752,7 +1765,10 @@ export class GptScene extends CityScene {
       part(head,'orb','#d8b55d',[0,.095,0],[.07,.043,.065]);
       part(head,'box','#cba64c',[0,.078,.018],[.15,.012,.14]);
       for(const side of [-1,1])part(body,'box','#dfbd65',[side*.034,hip+.13,.054],[.012,.16,.012]);
-    } else if(model%2===0)part(head,'hat','#c8b68c',[0,.116,0],[.11,.065,.11]);
+    } else if(model%2===0) {
+      if(this.model.city.geoPlan)part(head,'orb','#493e34',[0,.07,-.014],[.057,.045,.057]);
+      part(head,'hat','#c8b68c',[0,.116,0],[.11,.065,.11]);
+    }
     else {
       part(head,'orb','#493e34',[0,.084,-.008],[.057,.034,.053]);
       if(model===3)part(head,'orb','#493e34',[0,.055,-.055],[.033,.036,.026]);
@@ -1868,12 +1884,16 @@ export class GptScene extends CityScene {
         const delta=Math.atan2(Math.sin(trip.heading-root.rotation.y),Math.cos(trip.heading-root.rotation.y));
         root.rotation.y+=delta*Math.min(1,(time-(actor.lastJourneyTime??time))*6);
         actor.lastJourneyTime=time;walking=trip.walking;gait=trip.distance*(actor.pedestrian?26:14);
+        if(actor.pedestrian&&time===0){
+          root.rotation.y=trip.heading+actor.glance*.46;
+          gait=phase*3.8;
+        }
       }
       const stride=Math.sin(gait)*.42*walking;
       body.position.y=Math.abs(Math.cos(gait))*.012*walking+Math.sin(t*1.7)*.002;
       body.rotation.z=Math.sin(t*3.6)*.025*walking;
       body.rotation.x=pose==='vendor'?.035+(actor.trade?.exchange||0)*.1:pose==='work'?.16+Math.sin(t*2.2)*.05:pose==='row'?Math.sin(t*1.4)*.06:0;
-      head.rotation.y=Math.sin(t*.57)*.14*(1-walking);
+      head.rotation.y=Math.sin(t*.57)*.14*(1-walking)+(actor.glance||0)*Math.cos(t*.7);
       for(const {leg,knee,side} of actor.legs) {
         if(['sit','row','potter','eat'].includes(pose))continue;
         leg.rotation.x=stride*side;knee.rotation.x=Math.max(0,-Math.sin(gait)*side)*.45*walking;
@@ -1905,6 +1925,11 @@ export class GptScene extends CityScene {
           elbow.rotation.x=-.65;
         } else {
           arm.rotation.x=-stride*side*.8;elbow.rotation.x=-.12-Math.max(0,stride*side)*.25;
+          if(actor.pedestrian){
+            arm.rotation.z=side*(.062+.08*walking);
+            elbow.rotation.x-=.18;
+            if(actor.bag&&side===1){arm.rotation.x=-.24;elbow.rotation.x=-1.18;}
+          }
         }
       }
       if(actor.wheel)actor.wheel.rotation.y=t*2.3+.12*Math.sin(t*1.8);

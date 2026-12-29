@@ -1,3 +1,8 @@
+## 2026-12-30 — Pedestrian and side-wall details
+
+Vary walking poses at rest. Thin flower curtains, broaden the street canopy and add
+shuttered returns to the houses on Nguyen Phuc Chu.
+
 ## 2026-12-30 — Street-height follow-up
 
 Seat the paving on a continuous base, cap the gables and soften the road texture.

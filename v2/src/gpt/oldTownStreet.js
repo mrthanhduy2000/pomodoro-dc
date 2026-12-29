@@ -107,7 +107,7 @@ function avenueTree(kit,variant) {
     tube('#87694a',[[bend*.2,.283,-.009],[bend*.78,.488,-.046],fork],.036,7);
     for(let i=0;i<8;i++) {
       const x=(i%2?-1:1)*(.24+.56*random(i+'-reach'));
-      const y=1.23+.59*random(i+'-up'),z=-.39-.42*random(i+'-side');
+      const y=1.15+.51*random(i+'-up'),z=-.22-.64*random(i+'-side');
       const p=[x,y,z],elbow=[x*.63+bend,y*.8,z*.73];
       const junction=[bend+x*.19,.764+.13*random(i+'-split'),z*.42];
       tube('#866d46',[fork,junction,elbow],.022,5);
@@ -122,7 +122,7 @@ function avenueTree(kit,variant) {
   group('spray'+variant,()=>{
     for(const [i,[x,y,z]] of branches.entries())for(let j=0;j<6;j++) {
       const k=i+'-'+j,a=j*2.4+i*1.77+variant;
-      const u=.46+.25*random(k+'-radius'),v=.18+.24*random(k+'-height');
+      const u=.58+.3*random(k+'-radius'),v=.13+.22*random(k+'-height');
       const point=(r,h)=>[x+u*r*Math.cos(a),y+v*h+.16*Math.sin(a*3),
         Math.min(-.02,z+u*r*Math.sin(a)*.72)];
       face(pick(['#89bc68','#b2cd6c','#8fc05d','#519352','#6faa4d'],random(k)),
@@ -174,11 +174,12 @@ function flowerArch(kit) {
     tube('#6c5431',[[x,0,.014],p(.32),p(.74),p(1)],.007,4);
     for(let j=0;j<16;j++) {
       const [u,v,w]=p(j/15),a=j*2.4+i;
-      blade(kit,pick(foliage,rnd(j+'-green')),[u,v,w],a,.074,.047,.027,.096);
-      const rose=pick(['#ed146a','#fb227c','#fd51ae','#ff84b6','#db0555'],rnd(j+'-rose'));
+      blade(kit,pick(foliage,rnd(j+'-green')),[u,v,w],a,.047,.029,.018,.066);
+      if(rnd(j+'-open')<.27)continue;
+      const rose=pick(['#d8115b','#d72267','#fa63ac','#ff9ac1','#b62554'],rnd(j+'-rose'));
       for(let l=0;l<3;l++) {
         const b=a+l*tau/3;
-        const petal=q=>[u+.058*Math.cos(b+q),v-.035+.031*Math.sin(b+q),w+.064*Math.sin(b+q)];
+        const petal=q=>[u+.031*Math.cos(b+q),v-.018+.018*Math.sin(b+q),w+.033*Math.sin(b+q)];
         face(rose,[[u,v,w],petal(-.76),petal(.76)]);
       }
     }
@@ -392,8 +393,8 @@ function layout(scene,shapes) {
     const bounds=shapes['spray'+variant].surfaces[0].boundingBox.clone()
       .union(shapes['avenue'+variant].surfaces[0].boundingBox);
     const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-    const sx=.78+.44*hash01(key+'-spread'),sy=.91+.28*hash01(key+'-height');
-    const sz=(.79+.44*hash01(key+'-reach'))/(size.z/2-center.z);
+    const sx=.81+.43*hash01(key+'-spread'),sy=.88+.245*hash01(key+'-height');
+    const sz=(1.06+.28*hash01(key+'-reach'))/(size.z/2-center.z);
     const x=tx+c*center.x*sx+s*center.z*sz,z=tz-s*center.x*sx+c*center.z*sz;
     const crown={x,z,yaw,width:size.x*sx,depth:size.z*sz};
     if(grid.near(x,z).some(ring=>intersects(crown,ring))||intersects(crown,water,1.01))return false;
@@ -473,10 +474,12 @@ function layout(scene,shapes) {
     const tran=x>=43.6&&x<=51.3&&z>-.8&&z<1.28;
     const hoc=x>=64.6&&x<=70.8&&z>12.9&&z<15.4;
     if((!tran&&!hoc)||span<.47||Math.abs(nz)<.81)continue;
-    const height=Math.max(.98,Math.min(1.11,y+.048));
-    const scale=.82+.26*hash01(x+'-hang');
+    const cluster=hash01(x+'-bloom-cluster');
+    if(cluster<.37&&span<1.38)continue;
+    const height=Math.max(.83,Math.min(1.27,y-.024));
+    const scale=.63+.37*hash01(x+'-hang');
     items.flowerArch.push(new THREE.Matrix4().makeRotationY(Math.atan2(nx,nz))
-      .scale(new THREE.Vector3(span*.95,scale,scale)).setPosition(x,height,z));
+      .scale(new THREE.Vector3(Math.min(1.27,span*(.51+cluster*.4)),scale,scale)).setPosition(x,height,z));
   }
   return items;
 }
@@ -491,7 +494,7 @@ export function drawOldTownStreet(scene) {
   const map=leafMap();
   const leaves=new THREE.MeshLambertMaterial({map,vertexColors:true,side:THREE.DoubleSide,
     alphaTest:.32,emissive:'#30451a'});
-  const flowers=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:'#53102b'});
+  const flowers=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:'#240d12'});
   scene.disposables.push(leaves,flowers);
   if(map)scene.disposables.push(map);
   for(const [name,matrices] of Object.entries(items)) {

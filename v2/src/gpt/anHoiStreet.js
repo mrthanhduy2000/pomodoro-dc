@@ -15,7 +15,7 @@ function facade(kit,kind) {
   const plane=(color,x,y,z,width,height,lit=false)=>face(color,[
     [x-width/2,y,z],[x-width/2,y+height,z],[x+width/2,y+height,z],[x+width/2,y,z]
   ],lit);
-  box('#908777',[0,.036,0],[1.64,.17,2.42]);
+  box('#908777',[0,.025,0],[1.64,.192,2.42]);
   box(wall,[0,(h+.11)/2,.21],[1.59,h-.11,1.68]);
   box('#867664',[0,.154,-.74],[1.59,.09,.30]);
   // A shaded entry three bays wide. Warm panes share the dusk response of the lamps.
@@ -51,7 +51,21 @@ function facade(kit,kind) {
   const ridge=h+.37;
   for(const side of [-1,1]) {
     const end=side*1.18;
-    face(wall,[[side*.792,h,-.63],[side*.792,ridge,0],[side*.792,h,1.05]]);
+    // Close the rake up to the actual roof pitch and finish exposed returns.
+    face(wall,[[side*.795,h,-1.18],[side*.795,ridge,0],[side*.795,h,1.18]]);
+    for(const z of [-.26,.56]) {
+      const x=side*.8;
+      for(const low of (kind===2?[.34]:[.34,.916])){
+        box(cream,[x,low-.012,z],[.033,.043,.412]);
+        box(wood,[x,low+.158,z],[.017,.334,.362]);
+        for(const off of [-.083,.083]){
+          box(kind===1?'#4a6857':'#624230',[x*1.009,low+.158,z+off],[.016,.293,.148]);
+          for(let i=0;i<8;i++)box(kind===1?'#748570':teak,[x*1.017,low+.037+i*.033,z+off],[.011,.012,.132]);
+        }
+      }
+    }
+    box('#97816e',[side*.798,.196,.21],[.03,.153,1.68]);
+    for(const z of [-.633,1.045])box(cream,[side*.799,(h+.13)/2,z],[.032,h-.12,.055]);
     face(roof,[[-w,h,end],[w,h,end],[w,ridge,.001],[-w,ridge,.001]]);
     box(roof,[0,h-.018,end],[1.64,.052,.04]);
     // A cap and a shaded edge on each row of half-round roof tiles.

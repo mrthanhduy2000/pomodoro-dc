@@ -1,3 +1,11 @@
+## 2026-12-29 — An Hoi bridge and the Hoai riverfront
+
+Build the mapped An Hoi bridge in the web scene. Add open sampans, roofed launches and
+two sculpture garden sections with planted paths. Connect quays to both bridge heads and
+avoid running the inlet and eastern water through context houses. Add close views and
+source links. Retain the southern approach, existing movement, map data, earned sites,
+focus credit and saves. Scenery is interpreted from documented references.
+
 ## 2026-11-15 — Polygon-native mapped houses
 
 Append matched source OSM way outlines/versions to all2660 existing building records without

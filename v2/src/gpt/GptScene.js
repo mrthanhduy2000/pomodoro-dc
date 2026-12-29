@@ -14,6 +14,8 @@ import { heritageOf } from '../engine/catalog.js';
 import { fitHeritageQuay, heritageFootprints } from './heritage.js';
 import { drawHoiAnBuilding } from './hoian.js';
 import { MAP_ROADS, mapPoint, mapReference, MAP_STREET_SEGMENTS, mappedStreetProfile, streetEnvelopeFit } from '../engine/hoianMap.js';
+import { AN_HOI } from './anHoiBridge.js';
+import { SHORE, drawRiverside } from './riverside.js';
 import { TANKY_NEIGHBOURS } from './world.js';
 import mappedContext from './hoian-buildings.json' with { type: 'json' };
 import { availableFootprint, footprintArea, polygonBounds, polygonHouse, sourceFootprint } from './footprints.js';
@@ -752,45 +754,49 @@ export class GptScene extends CityScene {
     for(const [cx,cz] of [[-59,2],[-6,31]])for(let i=0;i<7;i++)this.tree(cx-10+i*3,cz+10,1.1,`village:${cx}:${i}`);
   }
 
-  buildMappedLandscape() {
-    this.part('box','#788467',[48,-.18,0],[460,.25,280]);
-    const bank=MAP_ROADS.filter(r=>r.name==='Bạch Đằng').sort((a,b)=>b.points.length-a.points.length)[0].points.slice().reverse();
-    // The road centreline is mapped; bank offsets and the creek are an explicitly stylised envelope.
-    const north=[{x:-100,z:11},{x:-1.1,z:10},{x:-1.1,z:-75},{x:1.1,z:-75},{x:1.1,z:10},{x:9.864,z:12.8},...bank.map(p=>({x:p.x,z:p.z+1.3})),{x:200,z:12}];
-    const south=[{x:200,z:36},...bank.slice().reverse().map(p=>({x:p.x,z:p.z+11})),{x:-100,z:31}];
-    this.createRiver(new THREE.ShapeGeometry(new THREE.Shape([...north,...south].map(p=>new THREE.Vector2(p.x,-p.z)))),0);
-    this.buildMappedStreets();
-    // Surveyed quay language; offsets remain illustrative, not a measured river boundary.
+  // Both polylines run west to east. Keep coping and bollards clear of bridge entrances.
+  buildMappedQuay(bank,side,{landing,trees=false}={}) {
+    const atLanding=(x,z)=>landing&&Math.hypot(x-landing.x,z-landing.z)<1.18;
+    let nextPost=1.2;
     for(let i=1;i<bank.length;i++) {
       const a=bank[i-1],b=bank[i],dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
       if(length<.02)continue;
       const yaw=Math.atan2(dx,dz),mx=(a.x+b.x)/2,mz=(a.z+b.z)/2;
-      this.part('mapBlock','paving',[mx,.025,mz+.94],[.78,.09,length+.04],[0,yaw,0]);
-      this.part('mapBlock','stone',[mx,-.13,mz+1.29],[.12,.35,length+.04],[0,yaw,0]);
-      this.part('mapBlock','#697466',[mx,-.24,mz+1.35],[.025,.10,length+.04],[0,yaw,0]);
+      this.part('mapBlock','paving',[mx,.025,mz-.36*side],[.78,.09,length+.04],[0,yaw,0]);
+      this.part('mapBlock','stone',[mx,-.13,mz-.01*side],[.12,.35,length+.04],[0,yaw,0]);
+      this.part('mapBlock','#697466',[mx,-.02,mz+.05*side],[.025,.11,length+.04],[0,yaw,0]);
       const slabs=Math.max(1,Math.ceil(length/.72));
       for(let j=0;j<slabs;j++) {
         const t=(j+.5)/slabs,x=a.x+dx*t,z=a.z+dz*t;
-        this.part('mapBlock',j%3===0?'#b4b2a0':'stone',[x,.09,z+1.23],[.22,.055,length/slabs-.025],[0,yaw,0]);
-        this.part('mapBlock','#9c9f91',[x,.074,z+.88],[.58,.008,.012],[0,Math.atan2(dz,dx),0]);
+        if(!atLanding(x,z))this.part('mapBlock',j%3===0?'#b4b2a0':'stone',[x,.09,z-.07*side],[.22,.055,length/slabs-.025],[0,yaw,0]);
+        this.part('mapBlock','#9c9f91',[x,.074,z-.42*side],[.58,.008,.012],[0,yaw,0]);
       }
-      if(i%3===0) {
-        this.part('mapBlock','stone',[b.x,.075,b.z+.91],[.44,.06,.40]);
-        this.part('mapBlock','#626b51',[b.x,.11,b.z+.91],[.33,.025,.29]);
-        this.tree(b.x,b.z+.91,.8+hash01(`map-bank:${i}`)*.2,`map-bank:${i}`);
+      if(trees&&i%3===0) {
+        this.part('mapBlock','stone',[b.x,.075,b.z-.39*side],[.44,.06,.40]);
+        this.part('mapBlock','#626b51',[b.x,.11,b.z-.39*side],[.33,.025,.29]);
+        this.tree(b.x,b.z-.39*side,.8+hash01(`map-bank:${i}`)*.2,`map-bank:${i}`);
       }
-    }
-    // Place short capped mooring posts by travelled distance, not by OSM vertex density.
-    let nextPost=1.2;
-    for(let i=1;i<bank.length;i++) {
-      const a=bank[i-1],b=bank[i],length=Math.hypot(b.x-a.x,b.z-a.z);
+      // Space moorings by travelled distance, not OSM vertex density.
       for(;nextPost<length;nextPost+=2.8) {
-        const t=nextPost/length,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t+1.13;
+        const t=nextPost/length,x=a.x+dx*t,z=a.z+dz*t-.17*side;
+        if(atLanding(x,z))continue;
         this.part('mapBlock','stone',[x,.19,z],[.105,.22,.105]);
         this.part('mapBlock','#c6c2ad',[x,.30,z],[.21,.055,.18]);
       }
       nextPost-=length;
     }
+  }
+
+  buildMappedLandscape() {
+    this.part('box','#788467',[48,-.18,0],[460,.25,280]);
+    const {west,approach,east,south,outline}=SHORE;
+    this.createRiver(new THREE.ShapeGeometry(new THREE.Shape(outline.map(p=>new THREE.Vector2(p.x,-p.z)))),0);
+    this.buildMappedStreets();
+    this.buildMappedQuay(west,1);
+    this.buildMappedQuay(approach,1,{landing:AN_HOI.first});
+    this.buildMappedQuay(east,1,{trees:true});
+    this.buildMappedQuay(south,-1,{landing:AN_HOI.last});
+    drawRiverside(this);
     for(const b of this.model.city.buildings)if(!b.riverBridge) {
       const c=plotCenter(b.plot),scale=b.world||{sx:1,sz:1};
       this.streetOwner=b.planId;
@@ -906,6 +912,7 @@ export class GptScene extends CityScene {
   buildMappedStreets() {
     // The full walking corridor is terrain, fixed independently of city progress.
     for(const road of MAP_ROADS) {
+      if(AN_HOI.ids.includes(road.id))continue; // The raised deck owns these spans only.
       const profile=mappedStreetProfile(road),{width,sidewalk,halfWidth,raised}=profile;
       const bridge=road.name==='Cầu An Hội',surface=road.surface==='wood'?'timber':road.surface==='paving_stones'?'#958d79':'#777d76';
       for(let i=1;i<road.points.length;i++) {
@@ -1149,6 +1156,17 @@ export class GptScene extends CityScene {
     // Both shells keep a few shaded interior shelves; no extra residents, lamps or product brands.
     for(let j=0;j<3;j++)put('timber',w*.35,.29+j*.19,face-.32,w*.18,.025,.16);
     put('glow',0,.84,face-.25,w*.30,.018,.025);
+  }
+
+  viewRiverside(id,ms=900) {
+    if(!this.model.city.geoPlan)return;
+    const views={
+      anHoi:{target:{x:AN_HOI.x,y:.66,z:AN_HOI.z},position:{x:17.1,y:2.7,z:21.4}},
+      sampans:{target:{x:20.2,y:.46,z:18.5},position:{x:17.5,y:2.25,z:22.8}},
+      garden:{target:{x:14,y:.53,z:25.7},position:{x:15.9,y:2.25,z:20.6}},
+      launch:{target:{x:67,y:.54,z:26.5},position:{x:71,y:2.6,z:31.8}},
+    };
+    if(views[id]){this.flyTo(views[id],ms);this.renderDirty=true;}
   }
 
   viewSurveyedHouse(id,ms=900) {
@@ -2206,6 +2224,8 @@ export class GptScene extends CityScene {
     }
     const glow=this.artMaterials.get('glow');
     if(glow) {glow.emissive.set('#ffba63');glow.emissiveIntensity=THREE.MathUtils.lerp(.3,1.65,dusk);}
+    const silk=this.artMaterials.get('riverSilk');
+    if(silk)silk.emissiveIntensity=THREE.MathUtils.lerp(.32,2.25,dusk);
     const red=this.artMaterials.get('lanternRed');
     if(red)red.emissiveIntensity=THREE.MathUtils.lerp(.35,1.85,dusk);
     if(this.haloMaterial)this.haloMaterial.opacity=THREE.MathUtils.lerp(.055,.24,dusk);

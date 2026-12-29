@@ -55,9 +55,15 @@ function BlueprintChoices({ city, onChoose, names = SHAPES, heritage = false }) 
 
 /** Reuse cream/forest tokens and the existing serif/body hierarchy; dated references stay folded. */
 function HoiAnMapGuide({scene,motion}) {
-  const roads=MAP_ROADS.filter((road,i,all)=>all.findIndex(item=>item.name===road.name)===i);
+  const roads=MAP_ROADS.filter((road,i,all)=>road.name!=='Cầu An Hội'&&all.findIndex(item=>item.name===road.name)===i);
   return <details className="gpt-map-guide"><summary>Đường phố &amp; tư liệu khảo sát</summary>
     <p>Phố cổ · {HOIAN_MAP.landmarks.length} địa danh, {MAP_ROADS.length} đoạn đường có tọa độ. Nhà nền theo đường bao công trình OSM, chưa phải ranh đất địa chính; chiều cao, mái, sân và bờ nước còn diễn giải. Chưa tái hiện toàn bộ Hội An.</p>
+    <div className="gpt-preview-types">
+      {[['anHoi','Cầu An Hội'],['sampans','Bến thuyền Bạch Đằng'],['garden','Vườn tượng An Hội'],['launch','Thuyền mái che']].map(([id,label])=>
+        <button key={id} type="button" onClick={()=>scene?.viewRiverside(id,motion?900:0)}>{label} ↗</button>)}
+    </div>
+    <small>Hai đầu cầu theo bản đồ. Bờ sông, vị trí thuyền và tượng được ước lệ theo ảnh.</small>
+    <p><a href="https://www.hoianworldheritage.org.vn/en/photos/moment/hoi-an-2023-4.hwh" target="_blank" rel="noreferrer">Ảnh Hội An 2023 ↗</a> · <a href="https://baodanang.vn/thay-van-mat-cau-an-hoi-3082428.html" target="_blank" rel="noreferrer">Mặt cầu An Hội ↗</a></p>
     <div className="gpt-preview-types">{TANKY_NEIGHBOURS.map(house=><button type="button" key={house.id}
       title={`Mặt tiền theo ảnh ${house.date}; vị trí và tỷ lệ được diễn giải trong khuôn bản đồ hiện có.`}
       onClick={()=>scene?.viewSurveyedHouse(house.id,motion?900:0)}>{house.label} ↗</button>)}</div>
@@ -131,7 +137,7 @@ function CityWorkspace({ app, appearance, sample, onSampleChange }) {
         {appearance.place==='hoian'&&<a className="gpt-map-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>}
         <div className="gpt-camera-tools">
           <button type="button" onClick={() => scene?.frameCity(appearance.motion ? 900 : 0)} title="Đưa máy ảnh về toàn cảnh">Toàn cảnh</button>
-          {appearance.place==='hoian' && <><button type="button" onClick={()=>scene?.viewQuarter('river',appearance.motion?1000:0)}>Dạo bờ sông</button><button type="button" onClick={()=>scene?.viewQuarter('bridge',appearance.motion?1000:0)}>Qua cầu</button><button type="button" onClick={()=>scene?.viewQuarter('market',appearance.motion?1000:0)}>Ghé chợ</button></>}
+          {appearance.place==='hoian' && <><button type="button" onClick={()=>scene?.viewQuarter('river',appearance.motion?1000:0)}>Dạo bờ sông</button><button type="button" onClick={()=>scene?.viewQuarter('bridge',appearance.motion?1000:0)}>Chùa Cầu</button><button type="button" onClick={()=>scene?.viewRiverside('anHoi',appearance.motion?900:0)}>Cầu An Hội</button><button type="button" onClick={()=>scene?.viewQuarter('market',appearance.motion?1000:0)}>Ghé chợ</button></>}
           <button type="button" onClick={() => { onSampleChange(!sample); setPick(null); setBlueprint(null); setPreviewWork(false); }}>{sample ? 'Tiến độ của tôi' : 'Xem trước 3D'}</button>
         </div>
 

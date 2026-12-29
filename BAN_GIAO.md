@@ -1,3 +1,14 @@
+> **2026-12-29 Hoai riverfront** — Web-native Three.js per the updated brief.
+> OSM 35952574, 1281365649 and 1281365650 carry the raised deck. Keep 160628026 as road.
+> Both shores share the deck endpoints. Use the existing map version and projection.
+> The 2023 photo shows parallel crests, not a gateway across the path. Research and
+> inferred dimensions are in docs/HOI_AN_PARCELS.md. No imported image or external model.
+> 29 open boats, 3 covered launches, 2 lawn groups and 4 abstract carvings. Existing
+> animated boats remain. Shared geometry, per-scene materials, no new light or render pass.
+> The inlet and eastern bend avoid submerged mapped houses. The preview and empty progress
+> fixtures kept their inputs and 1,996 / 2,083 native house records. Only the actual Chua Cau
+> way intersects water in the progress fixture. No change to placement, commands or storage.
+
 > **2026-11-15 polygon-native context:** restore original OSM building way outlines.
 > All2660 existing IDs match the new retrieval; append closed outlines/way versions, retaining
 > original centres/envelopes/yaw/levels, old map version, recorded plots/sites and event history.

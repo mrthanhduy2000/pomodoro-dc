@@ -393,3 +393,10 @@ cache across preview/stage changes. Clipping runs at rebuild only; no per-house 
 pixel/pass changes. Old world materials keep weather/season treatment. Lower precision retries
 snap clipping inputs far below projection precision to handle coincident-edge roundoff safely.
 Research dates/limits: docs/HOI_AN_PARCELS.md. FPS remains deferred.
+
+### Hoai River and An Hoi (2026-12-29)
+The mapped web scene replaces flat pavement only on the three An Hoi bridge spans. Two
+crests, layered rails, a timber centre, silk lamps, moored craft and the garden are render-only.
+Riverbank offsets and portable objects are approximate. See docs/HOI_AN_PARCELS.md for the
+source photo, coordinates and scope. Existing controls provide close views. The other cities,
+construction stages, map version, site records and focus log are unchanged.

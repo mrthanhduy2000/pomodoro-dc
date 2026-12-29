@@ -1479,3 +1479,9 @@ rectangle scaling for polygon-native context. Old accepted building kits and dat
 keep their existing rendering path, with unchanged event/site/plot coordinates and picking.
 Material-merged geometry has a two-layout renderer cache; no polygon booleans run per frame.
 This is community building-footprint fidelity, not cadastral property ownership or exact interiors.
+
+### GPT riverfront (2026-12-29)
+The lazy GptScene reads a fixed shoreline and the tagged An Hoi bridge spans from projected
+map ways. It passes the same shoreline into the reflector, quay and riverside placements.
+Vertex-coloured geometry is shared across redraws. Scene materials and instances follow the
+existing cleanup and daylight cycle. These drawings have no plot, picking or event identity.

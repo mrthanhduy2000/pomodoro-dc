@@ -1325,3 +1325,8 @@ Source/date limits and expansion backlog are in `docs/HOI_AN_PARCELS.md`.
 polygon wall/roof/court generation. `footprints.test.js` protects concave-boundary containment,
 source record immutability and corridor/occupied-lot exclusion. It uses polygon-clipping0.15.7;
 heavy outline data and geometry remain lazy in the GPT city renderer. No command/allocator import.
+
+### GPT riverfront (2026-12-29)
+`v2/src/gpt/riverside.js` derives the shoreline, placements and shared materials. It uses
+`anHoiBridge.js`, `riverBoats.js` and `riverGarden.js` to build local designs through
+`riverGeometry.js`. All five modules are web-only and lazy with GptScene.

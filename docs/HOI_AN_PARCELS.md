@@ -371,3 +371,36 @@ retained rather than shrinking entire rectangles. Courts/roof ranges and height 
 shop-house typologies. Dated facade kits and already recorded heritage kits stay intact on their
 previous path. They have not all been converted to measured parcel polygons. Source photos remain
 outside the product; no Google tile, panorama, image or mesh is an application asset.
+
+## An Hoi and the Hoai riverfront — 2026-12-29
+
+Reference study before modelling, using the archived OSM snapshot above and public photographs.
+No new Street View capture or imagery asset. The points below are in latitude, longitude order.
+
+- [North](https://www.openstreetmap.org/way/35952574),
+  [wood centre](https://www.openstreetmap.org/way/1281365649) and
+  [south](https://www.openstreetmap.org/way/1281365650) form a single An Hoi crossing
+  from (15.8765854, 108.3264760) to (15.8761287, 108.3264133). Its projected centreline
+  is about 51.3 m. This is the length in the map data, not a field measurement. Way 160628026
+  is the approach to Nguyen Phuc Chu. Keep it uncovered. The
+  [local newspaper's deck repair report](https://baodanang.vn/thay-van-mat-cau-an-hoi-3082428.html)
+  identifies the concrete structure, steel supports and timber section.
+  [Hoi An's 2023 photo](https://www.hoianworldheritage.org.vn/uploads/photos/images/2023/05/hoi-an-2023/z4070960787739-c6a1fd39ad8e81864584cc969269f3f1.jpg)
+  shows open rectangular pier bays, dark/gold fascia, repeated lantern triplets and a stepped
+  crest on each long side. Rail pattern, number of supports, height and ramp are interpretations.
+- The [Bach Dang bank](https://www.openstreetmap.org/way/160628022) near
+  (15.8764705, 108.3268053) and the approach via way 296134432 inform the fan of small boats.
+  The [river photo](https://www.asiatica-travel.fr/blog/voyage-vietnam-mars.html) and
+  [boat grouping](https://theabroadguide.com/hoi-an-basket-boat-adventure-magical-lantern-river-boat/)
+  inform cross benches, high timber bows, painted rails and coloured lanterns. Farther east the
+  canopy boats follow the older 2019 observation near (15.876052, 108.329273) above.
+  Moorings and counts illustrate the activity, not surveyed boat positions.
+- [Nguyen Phuc Chu](https://www.openstreetmap.org/way/160628079) and the
+  [SGGP description](https://www.sggp.org.vn/quang-nam-di-san-hoi-an-co-them-pho-di-bo-nguyen-phuc-chu-post260488.html)
+  locate the sculpture garden on the south bank. [Visitor photographs](https://www.tripadvisor.ca/Attraction_Review-g298082-d13453941-Reviews-An_Hoi_Sculpture_Garden-Hoi_An_Quang_Nam_Province.html)
+  show stone plinths, paths and lawns. The four carvings are original abstractions. Their
+  positions, planting and the two garden strips are interpreted within the available space.
+- [Aerial view of Chua Cau](https://dantri.com.vn/du-lich/ngam-chua-cau-hoi-an-trong-dien-mao-moi-sau-trung-tu-20240724173243345.htm)
+  informs the open inlet. No surveyed water polygon is available. The model ends the visible
+  creek behind the bridge and bends the far east shoreline away from mapped buildings where
+  the road turns inland. It preserves OSM building geometry, accepted plots and map version.
